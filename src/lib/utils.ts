@@ -79,6 +79,11 @@ export function formatPeso(value: unknown): string {
 }
 
 export function toDateOrNull(value: unknown): Date | null {
+  // `new Date(null)` is `new Date(0)` — a *valid* date at the Unix epoch — so
+  // an absent value was rendering as "Jan 01, 1970" rather than a dash.
+  // Visible on every lease that has no next due date, which after v4's move
+  // from 3 lease states to 7 is most of them.
+  if (value === null || value === undefined || value === "") return null;
   const d = new Date(value as string | number | Date);
   return Number.isNaN(d.getTime()) ? null : d;
 }
