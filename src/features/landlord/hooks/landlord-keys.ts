@@ -26,8 +26,14 @@ export const landlordKeys = {
   lease: (pgId: string, leaseId: string) =>
     ["landlord", "leases", pgId, leaseId] as const,
 
-  // Payments
+  // Payments — money received
   payments: (pgId: string) => ["landlord", "payments", pgId] as const,
   payment: (pgId: string, paymentId: string) =>
     ["landlord", "payments", pgId, paymentId] as const,
+
+  // Invoices — what is owed, which is a different question
+  invoices: (pgId: string, filters?: Record<string, unknown>) =>
+    ["landlord", "invoices", pgId, filters ?? {}] as const,
+  invoice: (pgId: string, invoiceId: string) =>
+    ["landlord", "invoices", pgId, invoiceId] as const,
 } as const;

@@ -28,20 +28,76 @@ export type UnitStatus =
   | "NOT_AVAILABLE";
 export type TenantStatus = "ACTIVE" | "MOVED_OUT" | "BLACKLISTED";
 export type LeaseType = "MONTHLY" | "DAILY" | "FIXED";
-export type LeaseStatus = "ACTIVE" | "EXPIRED" | "CLOSED";
+/** 7 states. Transitions happen only through the named endpoints. */
+export type LeaseStatus =
+  | "DRAFT"
+  | "PENDING_MOVE_IN"
+  | "ACTIVE"
+  | "EXPIRED"
+  | "TERMINATED"
+  | "CLOSED"
+  | "CANCELLED";
+
+/**
+ * A Payment is a receipt, not a bill — what is owed lives on the invoice.
+ * v2.1's UNPAID / PAID / OVERDUE / PARTIAL described a bill and are now
+ * InvoiceStatus.
+ */
 export type PaymentStatus =
-  | "UNPAID"
+  | "PENDING_REVIEW"
+  | "CONFIRMED"
+  | "REJECTED"
+  | "REFUNDED";
+
+export type InvoiceStatus =
+  | "DRAFT"
+  | "ISSUED"
+  | "PARTIAL"
   | "PAID"
   | "OVERDUE"
-  | "PARTIAL"
-  | "CANCELLED";
+  | "VOID";
+
+export type InvoiceLineType =
+  | "RENT"
+  | "PRORATED_RENT"
+  | "ADVANCE_RENT"
+  | "SECURITY_DEPOSIT"
+  | "ADDON_FLAT"
+  | "ADDON_METERED"
+  | "ADDON_AMENITY"
+  | "LATE_FEE"
+  | "TERMINATION_FEE"
+  | "ADJUSTMENT"
+  | "CREDIT";
+
 export type PaymentMethod =
   | "CASH"
   | "GCASH"
+  | "MAYA"
   | "BANK_TRANSFER"
+  | "INSTAPAY"
   | "CARD"
   | "OTHER";
-export type SubscriptionStatus = "ACTIVE" | "EXPIRED" | "CANCELLED";
+
+export type TerminationReason =
+  | "END_OF_TERM"
+  | "TENANT_NOTICE"
+  | "LANDLORD_NOTICE"
+  | "BREACH"
+  | "EVICTION"
+  | "MUTUAL"
+  | "ABANDONMENT";
+
+export type OccupancyMode = "WHOLE" | "SLOTTED";
+
+export type SubscriptionStatus =
+  | "TRIALING"
+  | "ACTIVE"
+  | "PAST_DUE"
+  | "GRACE"
+  | "SUSPENDED"
+  | "CANCELED"
+  | "EXPIRED";
 export type AddonBillingType = "FLAT_FEE" | "METERED" | "FIXED_AMENITY";
 export type AddonCategory =
   | "internet"
@@ -346,17 +402,32 @@ export interface Lease {
   propertyId?: string;
   tenantId: string;
   unitId: string;
+  /** NULL for a whole unit, required for a bed slot. */
+  unitSlotId?: string | null;
+  /** Human reference on documents, unique per organization. */
+  leaseNumber?: string;
   leaseType: LeaseType;
+  /** startDate and endDate are what make EXPIRED reachable at all. */
+  startDate?: string;
+  endDate?: string | null;
   billingDay: number;
+  billingCutoffDays?: number;
   advanceMonths: number;
   gracePeriodDays: number;
   moveInDate: string;
-  moveOutDate?: string;
+  moveOutDate?: string | null;
+  /** Opening rent. Live rent is read from the rent schedule after activation. */
   rentAmount: number;
   securityDeposit: number;
   status: LeaseStatus;
+  terminationReason?: TerminationReason | null;
+  terminatedAt?: string | null;
+  renewedFromLeaseId?: string | null;
+  /** Transitions legal from the current state, for the UI to offer. */
+  availableTransitions?: string[];
   createdAt: string;
   updatedAt: string;
+  unitSlot?: { id: string; slotLabel: string } | null;
   tenant: {
     id: string;
     firstName: string;
@@ -381,36 +452,115 @@ export interface Lease {
   }>;
 }
 
+/** A lease, as summarised on a payment or invoice row. */
+export interface LeaseRef {
+  id: string;
+  leaseNumber?: string;
+  tenant: {
+    id: string;
+    firstName: string;
+    lastName: string;
+  };
+  unit: {
+    id: string;
+    unitName: string;
+    property?: {
+      id: string;
+      propertyName: string;
+    };
+  };
+  unitSlot?: {
+    id: string;
+    slotLabel: string;
+  } | null;
+}
+
+/**
+ * Money that actually arrived.
+ *
+ * `allocations` say which invoices it settled — which is what makes a partial
+ * payment, an overpayment held as a credit, and a refund expressible at all.
+ */
 export interface Payment {
   id: string;
   leaseId: string;
   propertyGroupId: string;
-  periodStart: string;
-  periodEnd: string;
-  dueDate: string;
-  amountDue: number;
-  amountPaid: number;
-  datePaid?: string;
-  paymentMethod?: PaymentMethod;
+  amount: number;
+  currencyCode: string;
+  method: PaymentMethod;
+  receivedAt: string;
+  reference?: string | null;
   status: PaymentStatus;
-  paymentDetails?: Record<string, unknown>;
+  proofUrl?: string | null;
+  rejectionReason?: string | null;
+  recordedBy?: string | null;
+  confirmedBy?: string | null;
+  /** Sum of this payment's allocations. */
+  allocatedAmount: number;
+  /** Received but not yet applied to an invoice — a credit on account. */
+  unallocatedAmount: number;
+  allocations: PaymentAllocation[];
   createdAt: string;
   updatedAt: string;
-  lease: {
+  lease: LeaseRef;
+}
+
+export interface PaymentAllocation {
+  id: string;
+  amount: number;
+  allocatedAt?: string;
+  invoice: {
     id: string;
-    tenant: {
-      id: string;
-      firstName: string;
-      lastName: string;
-    };
-    unit: {
-      id: string;
-      unitName: string;
-      property: {
-        id: string;
-        propertyName: string;
-      };
-    };
+    invoiceNumber?: string | null;
+    periodStart?: string;
+  };
+}
+
+/** A typed charge on an invoice. Rate is snapshotted, so history is stable. */
+export interface InvoiceLine {
+  id: string;
+  lineType: InvoiceLineType;
+  description: string;
+  quantity: number;
+  unitRate: number;
+  amount: number;
+  periodStart?: string | null;
+  periodEnd?: string | null;
+}
+
+/**
+ * The bill. `balance` is a generated column — total minus what has been
+ * allocated to it — and is the single source of "what is still owed".
+ */
+export interface Invoice {
+  id: string;
+  leaseId: string;
+  propertyGroupId: string;
+  /** Assigned at issue; a draft has no number. */
+  invoiceNumber?: string | null;
+  status: InvoiceStatus;
+  currencyCode: string;
+  periodStart: string;
+  periodEnd: string;
+  issuedAt?: string | null;
+  dueDate?: string | null;
+  subtotal: number;
+  total: number;
+  amountPaid: number;
+  balance?: number;
+  voidReason?: string | null;
+  lines: InvoiceLine[];
+  lease?: LeaseRef;
+}
+
+export interface InvoiceListMeta {
+  page?: number;
+  limit?: number;
+  total?: number;
+  totals?: {
+    billed: number;
+    paid: number;
+    outstanding: number;
   };
 }
 
@@ -460,8 +610,21 @@ export interface CreateLeaseDto {
 }
 
 export interface RecordPaymentDto {
-  amountPaid: number;
-  datePaid: string;
-  paymentMethod: PaymentMethod;
-  paymentDetails?: Record<string, unknown>;
+  /** A payment attaches to the lease, then allocates to invoices. */
+  leaseId: string;
+  amount: number;
+  method: PaymentMethod;
+  receivedAt?: string;
+  reference?: string;
+  proofUrl?: string;
+  /** Omit to auto-allocate oldest-issued-invoice-first. */
+  allocations?: { invoiceId: string; amount: number }[];
+}
+
+export interface TerminateLeaseDto {
+  terminationReason: TerminationReason;
+  /** Last day of occupancy. The final period is prorated to it. */
+  effectiveDate: string;
+  terminationFee?: number;
+  notes?: string;
 }

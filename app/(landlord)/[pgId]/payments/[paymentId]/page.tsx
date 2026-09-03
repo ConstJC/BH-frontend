@@ -1,205 +1,286 @@
 "use client";
 
-import { use } from "react";
+import { useState } from "react";
+import { useParams, useRouter } from "next/navigation";
 import { PageHeader } from "@/components/common/PageHeader";
-import { usePayment } from "@/features/landlord/hooks/usePayments";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { User, Home, Calendar, CreditCard } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { format } from "date-fns";
-import { CardSkeleton } from "@/components/common/LoadingSkeleton";
 import { StatusBadge } from "@/components/common/StatusBadge";
-import { formatPeso, toDateOrNull, toFiniteNumber } from "@/lib/utils";
+import { EmptyState } from "@/components/common/EmptyState";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
+import {
+  useConfirmPayment,
+  usePayment,
+  useRejectPayment,
+} from "@/features/landlord/hooks/usePayments";
+import { formatDate, formatPeso } from "@/lib/utils";
 
-export default function PaymentDetailPage({
-  params,
-}: {
-  params: Promise<{ pgId: string; paymentId: string }>;
-}) {
-  const { pgId, paymentId } = use(params);
-  const { data: payment, isLoading } = usePayment(pgId, paymentId);
+/**
+ * A receipt: money that arrived, and which bills it settled.
+ *
+ * v2.1's payment detail showed "amount due / amount paid / due date" because a
+ * payments row *was* the bill. Here the amount is simply what was received,
+ * and the allocations show where it went — including anything left over, which
+ * sits on the tenant's account as a credit rather than being forced onto an
+ * invoice.
+ */
+export default function PaymentDetailPage() {
+  const params = useParams<{ pgId: string; paymentId: string }>();
+  const pgId = params?.pgId ?? "";
+  const paymentId = params?.paymentId ?? "";
   const router = useRouter();
-  const formatDateSafe = (value: unknown, pattern: string) => {
-    const d = toDateOrNull(value);
-    return d ? format(d, pattern) : "—";
-  };
+
+  const { data: payment, isLoading, error, refetch } = usePayment(pgId, paymentId);
+  const confirm = useConfirmPayment(pgId);
+  const reject = useRejectPayment(pgId);
+  const [rejectReason, setRejectReason] = useState("");
+  const [showReject, setShowReject] = useState(false);
 
   if (isLoading) {
     return (
-      <>
-        <PageHeader title="Payment Details" />
-        <div className="mt-6">
-          <CardSkeleton />
-        </div>
-      </>
+      <div className="space-y-6">
+        <PageHeader title="Payment" description="Receipt detail" />
+        <LoadingSkeleton />
+      </div>
     );
   }
 
-  if (!payment) {
+  if (error || !payment) {
     return (
-      <>
-        <PageHeader title="Payment Not Found" />
-        <div className="mt-6 text-center py-12 bg-white rounded-lg border border-slate-200">
-          <p className="text-slate-500">Payment not found.</p>
-          <Button
-            onClick={() => router.push(`/${pgId}/payments`)}
-            className="mt-4"
-          >
-            Back to Payments
-          </Button>
-        </div>
-      </>
+      <div className="space-y-6">
+        <PageHeader title="Payment" description="Receipt detail" />
+        <EmptyState
+          title="We could not load this payment"
+          description={
+            error instanceof Error ? error.message : "The payment was not found."
+          }
+          action={
+            <button
+              type="button"
+              onClick={() => router.push(`/${pgId}/payments`)}
+              className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Back to payments
+            </button>
+          }
+        />
+      </div>
     );
   }
+
+  const awaitingReview = payment.status === "PENDING_REVIEW";
+  const busy = confirm.isPending || reject.isPending;
 
   return (
-    <>
+    <div className="space-y-6">
       <PageHeader
-        title="Payment Details"
-        description={`${payment.lease.tenant.firstName} ${payment.lease.tenant.lastName}`}
-        action={
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              onClick={() => router.push(`/${pgId}/payments`)}
-            >
-              Back
-            </Button>
-            {payment.status !== "PAID" && (
-              <Button
-                onClick={() =>
-                  router.push(`/${pgId}/payments/${paymentId}/record`)
-                }
-              >
-                Record Payment
-              </Button>
-            )}
-          </div>
-        }
+        title={`${formatPeso(payment.amount)} received`}
+        description={`${payment.method.replace(/_/g, " ")} · ${formatDate(payment.receivedAt)}`}
+        action={<StatusBadge status={payment.status} />}
       />
 
-      <div className="mt-6 space-y-6">
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle>Payment Information</CardTitle>
-              <StatusBadge status={payment.status} />
+      {awaitingReview && (
+        <section className="rounded-lg border border-warning-200 bg-warning-50 p-4">
+          <h2 className="text-sm font-semibold text-slate-900">
+            This payment is awaiting review
+          </h2>
+          <p className="mt-1 text-xs text-slate-600">
+            The tenant submitted proof of payment. Nothing is credited to their
+            bills until you confirm it.
+          </p>
+          {payment.proofUrl && (
+            <p className="mt-2 text-xs text-slate-600">
+              Proof on file:{" "}
+              <span className="font-mono break-all">{payment.proofUrl}</span>
+            </p>
+          )}
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                confirm.mutate(paymentId, { onSuccess: () => void refetch() })
+              }
+              className="rounded-md bg-primary-700 px-4 py-2 text-sm font-medium text-white hover:bg-primary-600 disabled:opacity-50"
+            >
+              {confirm.isPending ? "Confirming…" : "Confirm and allocate"}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setShowReject((v) => !v)}
+              className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            >
+              Reject
+            </button>
+          </div>
+          {showReject && (
+            <div className="mt-3 space-y-2">
+              <label
+                htmlFor="reject-reason"
+                className="block text-xs font-medium text-slate-700"
+              >
+                Reason — the tenant is shown this
+              </label>
+              <textarea
+                id="reject-reason"
+                rows={2}
+                value={rejectReason}
+                onChange={(e) => setRejectReason(e.target.value)}
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                placeholder="The reference number does not match any transfer we received"
+              />
+              <button
+                type="button"
+                disabled={busy || rejectReason.trim().length < 3}
+                onClick={() =>
+                  reject.mutate(
+                    { paymentId, reason: rejectReason.trim() },
+                    { onSuccess: () => void refetch() },
+                  )
+                }
+                className="rounded-md bg-danger-600 px-4 py-2 text-sm font-medium text-white hover:bg-danger-500 disabled:opacity-50"
+              >
+                {reject.isPending ? "Rejecting…" : "Reject payment"}
+              </button>
             </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="text-sm font-medium text-slate-600">
-                  Tenant
-                </label>
-                <div className="mt-1 flex items-center text-slate-900">
-                  <User className="w-4 h-4 mr-2 text-slate-400" />
-                  <button
-                    onClick={() =>
-                      router.push(`/${pgId}/tenants/${payment.lease.tenant.id}`)
-                    }
-                    className="hover:underline"
-                  >
-                    {payment.lease.tenant.firstName}{" "}
-                    {payment.lease.tenant.lastName}
-                  </button>
-                </div>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-slate-600">
-                  Property & Unit
-                </label>
-                <div className="mt-1 flex items-center text-slate-900">
-                  <Home className="w-4 h-4 mr-2 text-slate-400" />
-                  <button
-                    onClick={() =>
-                      router.push(
-                        `/${pgId}/properties/${payment.lease.unit.property.id}`,
-                      )
-                    }
-                    className="hover:underline"
-                  >
-                    {payment.lease.unit.property.propertyName} -{" "}
-                    {payment.lease.unit.unitName}
-                  </button>
-                </div>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-slate-600">
-                  Period
-                </label>
-                <div className="mt-1 flex items-center text-slate-900">
-                  <Calendar className="w-4 h-4 mr-2 text-slate-400" />
-                  {formatDateSafe(payment.periodStart, "MMM dd")} -{" "}
-                  {formatDateSafe(payment.periodEnd, "MMM dd, yyyy")}
-                </div>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-slate-600">
-                  Due Date
-                </label>
-                <div className="mt-1 flex items-center text-slate-900">
-                  <Calendar className="w-4 h-4 mr-2 text-slate-400" />
-                  {formatDateSafe(payment.dueDate, "MMMM dd, yyyy")}
-                </div>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-slate-600">
-                  Amount Due
-                </label>
-                <div className="mt-1 flex items-center text-slate-900 font-semibold text-lg">
-                  {formatPeso(payment.amountDue)}
-                </div>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-slate-600">
-                  Amount Paid
-                </label>
-                <div className="mt-1 flex items-center text-slate-900 font-semibold text-lg">
-                  {formatPeso(payment.amountPaid)}
-                </div>
-              </div>
-              {payment.datePaid && (
-                <div>
-                  <label className="text-sm font-medium text-slate-600">
-                    Date Paid
-                  </label>
-                  <div className="mt-1 flex items-center text-slate-900">
-                    <Calendar className="w-4 h-4 mr-2 text-slate-400" />
-                    {formatDateSafe(payment.datePaid, "MMMM dd, yyyy")}
-                  </div>
-                </div>
-              )}
-              {payment.paymentMethod && (
-                <div>
-                  <label className="text-sm font-medium text-slate-600">
-                    Payment Method
-                  </label>
-                  <div className="mt-1 flex items-center text-slate-900">
-                    <CreditCard className="w-4 h-4 mr-2 text-slate-400" />
-                    {payment.paymentMethod.replace(/_/g, " ")}
-                  </div>
-                </div>
-              )}
-            </div>
-            {toFiniteNumber(payment.amountDue) >
-              toFiniteNumber(payment.amountPaid) && (
-              <div className="pt-4 border-t border-slate-200">
-                <label className="text-sm font-medium text-slate-600">
-                  Balance
-                </label>
-                <p className="mt-1 text-red-600 font-semibold text-lg">
-                  {formatPeso(
-                    toFiniteNumber(payment.amountDue) -
-                      toFiniteNumber(payment.amountPaid),
-                  )}
-                </p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-    </>
+          )}
+        </section>
+      )}
+
+      {(confirm.error || reject.error) && (
+        <p className="rounded-md border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700">
+          {(confirm.error ?? reject.error) instanceof Error
+            ? (confirm.error ?? reject.error)!.message
+            : "That action could not be completed."}
+        </p>
+      )}
+
+      {payment.status === "REJECTED" && payment.rejectionReason && (
+        <p className="rounded-md border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700">
+          Rejected: {payment.rejectionReason}
+        </p>
+      )}
+
+      <section className="rounded-lg border border-slate-200 bg-white p-5">
+        <h2 className="text-sm font-semibold text-slate-900">Receipt</h2>
+        <dl className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+          <Field label="Amount received" value={formatPeso(payment.amount)} />
+          <Field label="Method" value={payment.method.replace(/_/g, " ")} />
+          <Field label="Received on" value={formatDate(payment.receivedAt)} />
+          <Field label="Reference" value={payment.reference ?? "—"} />
+          <Field label="Currency" value={payment.currencyCode} />
+          <Field
+            label="Applied to bills"
+            value={formatPeso(payment.allocatedAmount)}
+          />
+          <Field
+            label="Held on account"
+            value={formatPeso(payment.unallocatedAmount)}
+            hint={
+              payment.unallocatedAmount > 0
+                ? "Not yet applied to a bill — available as a credit."
+                : undefined
+            }
+          />
+        </dl>
+      </section>
+
+      <section className="rounded-lg border border-slate-200 bg-white p-5">
+        <h2 className="text-sm font-semibold text-slate-900">Tenant</h2>
+        <dl className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+          <Field
+            label="Name"
+            value={`${payment.lease.tenant.firstName} ${payment.lease.tenant.lastName}`}
+          />
+          <Field label="Lease" value={payment.lease.leaseNumber ?? payment.lease.id} />
+          <Field
+            label="Unit"
+            value={`${payment.lease.unit.unitName}${
+              payment.lease.unitSlot ? ` · ${payment.lease.unitSlot.slotLabel}` : ""
+            }`}
+          />
+          <Field
+            label="Property"
+            value={payment.lease.unit.property?.propertyName ?? "—"}
+          />
+        </dl>
+        <div className="mt-4 flex gap-2">
+          <button
+            type="button"
+            onClick={() => router.push(`/${pgId}/tenants/${payment.lease.tenant.id}`)}
+            className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
+            View tenant
+          </button>
+          <button
+            type="button"
+            onClick={() => router.push(`/${pgId}/leases/${payment.lease.id}`)}
+            className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
+            View lease
+          </button>
+        </div>
+      </section>
+
+      <section className="rounded-lg border border-slate-200 bg-white">
+        <div className="border-b border-slate-200 px-5 py-4">
+          <h2 className="text-sm font-semibold text-slate-900">
+            What this payment settled
+          </h2>
+          <p className="text-xs text-slate-500">
+            Allocations are applied oldest bill first unless staff set them
+            explicitly.
+          </p>
+        </div>
+        {payment.allocations.length === 0 ? (
+          <p className="px-5 py-6 text-sm text-slate-600">
+            {payment.status === "PENDING_REVIEW"
+              ? "Nothing yet — allocations are created when you confirm the payment."
+              : "This payment has not been applied to any bill."}
+          </p>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {payment.allocations.map((allocation) => (
+              <li
+                key={allocation.id}
+                className="flex items-center justify-between gap-4 px-5 py-3 text-sm"
+              >
+                <span className="font-medium text-slate-900">
+                  {allocation.invoice.invoiceNumber ?? "Invoice"}
+                </span>
+                <span className="tabular-nums text-slate-700">
+                  {formatPeso(allocation.amount)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <button
+        type="button"
+        onClick={() => router.push(`/${pgId}/payments`)}
+        className="text-sm font-medium text-primary-700 underline-offset-2 hover:underline"
+      >
+        ← Back to payments
+      </button>
+    </div>
+  );
+}
+
+function Field({
+  label,
+  value,
+  hint,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+}) {
+  return (
+    <div>
+      <dt className="text-xs text-slate-500">{label}</dt>
+      <dd className="text-sm text-slate-900">{value}</dd>
+      {hint && <p className="mt-0.5 text-xs text-slate-500">{hint}</p>}
+    </div>
   );
 }

@@ -50,14 +50,48 @@ export function useUpdateLease(pgId: string, leaseId: string) {
   });
 }
 
-export function useDeleteLease(pgId: string) {
+/**
+ * Closes the books on a lease that has already ended.
+ *
+ * Not a delete: v4 separates ending a tenancy — terminate, or expiry, which is
+ * what frees the unit — from closing the accounting, which is gated on the
+ * deposit ledger reaching zero and returns 422 until it does.
+ */
+export function useCloseLease(pgId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (leaseId: string) => landlordApi.deleteLease(pgId, leaseId),
-    onSuccess: () => {
+    mutationFn: (leaseId: string) => landlordApi.closeLease(pgId, leaseId),
+    onSuccess: (_data, leaseId) => {
       queryClient.invalidateQueries({ queryKey: landlordKeys.leases(pgId) });
+      queryClient.invalidateQueries({
+        queryKey: landlordKeys.lease(pgId, leaseId),
+      });
       queryClient.invalidateQueries({ queryKey: landlordKeys.units(pgId) });
+      queryClient.invalidateQueries({ queryKey: landlordKeys.overview(pgId) });
+    },
+  });
+}
+
+/** Ends a live lease early, prorating the final period. */
+export function useTerminateLease(pgId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      leaseId,
+      dto,
+    }: {
+      leaseId: string;
+      dto: Parameters<typeof landlordApi.terminateLease>[2];
+    }) => landlordApi.terminateLease(pgId, leaseId, dto),
+    onSuccess: (_data, { leaseId }) => {
+      queryClient.invalidateQueries({ queryKey: landlordKeys.leases(pgId) });
+      queryClient.invalidateQueries({
+        queryKey: landlordKeys.lease(pgId, leaseId),
+      });
+      queryClient.invalidateQueries({ queryKey: landlordKeys.units(pgId) });
+      queryClient.invalidateQueries({ queryKey: landlordKeys.invoices(pgId) });
       queryClient.invalidateQueries({ queryKey: landlordKeys.overview(pgId) });
     },
   });

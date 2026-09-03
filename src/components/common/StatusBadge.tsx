@@ -14,6 +14,22 @@ const statusMap = {
   NOT_AVAILABLE: "bg-slate-100 text-slate-600 border-slate-200",
   DRAFT: "bg-slate-100 text-slate-600 border-slate-200",
   PENDING: "bg-slate-100 text-slate-600 border-slate-200",
+
+  // v4 lease states. PENDING_MOVE_IN, TERMINATED and the reworked payment
+  // statuses had no entry, so their badges fell through to the default.
+  PENDING_MOVE_IN: "bg-accent-100 text-accent-600 border-accent-200",
+  TERMINATED: "bg-warning-100 text-warning-700 border-warning-200",
+
+  // v4 payment statuses — a payment is a receipt, so these describe the
+  // receipt's review state, not whether a bill is settled.
+  PENDING_REVIEW: "bg-warning-100 text-warning-700 border-warning-200",
+  CONFIRMED: "bg-success-100 text-success-700 border-success-200",
+  REJECTED: "bg-danger-100 text-danger-700 border-danger-200",
+  REFUNDED: "bg-slate-100 text-slate-600 border-slate-200",
+
+  // v4 invoice statuses. ISSUED is a bill awaiting payment; VOID is cancelled.
+  ISSUED: "bg-slate-100 text-slate-700 border-slate-200",
+  VOID: "bg-slate-100 text-slate-400 border-slate-200",
   MOVED_OUT: "bg-slate-100 text-slate-600 border-slate-200",
   BLACKLISTED: "bg-danger-100 text-danger-700 border-danger-200",
   CANCELLED: "bg-slate-100 text-slate-600 border-slate-200",
@@ -64,6 +80,20 @@ const labelMap: Record<StatusKey, string> = {
   NOT_AVAILABLE: "Not Available",
   DRAFT: "Draft",
   PENDING: "Pending",
+
+  // v4 lease states
+  PENDING_MOVE_IN: "Pending Move-In",
+  TERMINATED: "Terminated",
+
+  // v4 payment statuses — a receipt's review state, not a bill's settlement
+  PENDING_REVIEW: "Awaiting Review",
+  CONFIRMED: "Confirmed",
+  REJECTED: "Rejected",
+  REFUNDED: "Refunded",
+
+  // v4 invoice statuses
+  ISSUED: "Issued",
+  VOID: "Void",
   MOVED_OUT: "Moved Out",
   BLACKLISTED: "Blacklisted",
   CANCELLED: "Cancelled",
