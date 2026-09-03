@@ -71,7 +71,7 @@ export default async function Home() {
   }
 
   if (userType === "TENANT") {
-    redirect("/tenant-use-mobile");
+    redirect("/portal");
   }
 
   if (role === "USER" && userType === "LANDLORD") {

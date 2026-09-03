@@ -49,7 +49,7 @@ export default withAuth(
         return NextResponse.next();
       }
       if (userType === "TENANT") {
-        return NextResponse.redirect(new URL("/tenant-use-mobile", req.url));
+        return NextResponse.redirect(new URL("/portal", req.url));
       }
       return NextResponse.redirect(new URL("/login", req.url));
     }
@@ -60,7 +60,7 @@ export default withAuth(
       if (isLandlord(token))
         return NextResponse.redirect(new URL("/", req.url));
       if (userType === "TENANT")
-        return NextResponse.redirect(new URL("/tenant-use-mobile", req.url));
+        return NextResponse.redirect(new URL("/portal", req.url));
       // Authenticated but missing role metadata: allow auth page instead of /login <-> / loop.
       return NextResponse.next();
     }
@@ -70,8 +70,23 @@ export default withAuth(
         return NextResponse.redirect(new URL("/login", req.url));
     }
 
+    // Tenants live at /portal. Without this check the catch-all below
+    // redirected them on every path — including /portal itself.
     if (userType === "TENANT") {
-      return NextResponse.redirect(new URL("/tenant-use-mobile", req.url));
+      if (pathname === "/portal" || pathname.startsWith("/portal/")) {
+        return NextResponse.next();
+      }
+      return NextResponse.redirect(new URL("/portal", req.url));
+    }
+
+    // A landlord or admin has no business in the tenant portal.
+    if (pathname === "/portal" || pathname.startsWith("/portal/")) {
+      if (isSystemAdmin(token)) {
+        return NextResponse.redirect(new URL("/dashboard", req.url));
+      }
+      if (isLandlord(token)) {
+        return NextResponse.redirect(new URL("/", req.url));
+      }
     }
 
     return NextResponse.next();

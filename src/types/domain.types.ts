@@ -130,7 +130,7 @@ export interface AdminSubscription {
   plan: {
     id: string;
     name: string;
-    priceMonthly: number;
+    priceAmount: number;
     maxUnits: number;
     maxUnitsPerProperty?: number;
     maxProperties: number;
@@ -141,7 +141,7 @@ export interface AdminSubscription {
 export interface AdminSubscriptionPlan {
   id: string;
   name: string;
-  priceMonthly: number;
+  priceAmount: number;
   maxUnits: number;
   maxUnitsPerProperty: number;
   maxProperties: number;

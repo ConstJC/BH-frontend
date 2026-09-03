@@ -45,7 +45,7 @@ export function useAdminDashboard() {
         (s) => s.status === "ACTIVE",
       );
       const monthlyRevenue = activeSubscriptions.reduce(
-        (sum, s) => sum + s.plan.priceMonthly,
+        (sum, s) => sum + s.plan.priceAmount,
         0,
       );
       const totalSubs = subs.data.length;

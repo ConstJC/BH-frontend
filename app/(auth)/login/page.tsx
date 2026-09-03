@@ -15,7 +15,7 @@ export default async function LoginPage() {
   if (session?.user) {
     if (user?.role === "ADMIN" && user?.userType === "SYSTEM_ADMIN")
       redirect("/dashboard");
-    if (user?.userType === "TENANT") redirect("/tenant-use-mobile");
+    if (user?.userType === "TENANT") redirect("/portal");
     redirect("/");
   }
 

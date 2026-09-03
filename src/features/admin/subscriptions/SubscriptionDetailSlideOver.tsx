@@ -45,7 +45,7 @@ export function SubscriptionDetailSlideOver({
                 Price / month
               </p>
               <p className="mt-1 text-sm font-semibold text-slate-900">
-                {formatCurrency(subscription.plan.priceMonthly, "PHP")}
+                {formatCurrency(subscription.plan.priceAmount, "PHP")}
               </p>
             </div>
             <div>

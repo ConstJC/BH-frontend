@@ -10,6 +10,7 @@ export const ROUTES = {
   VERIFY_EMAIL: "/verify-email",
   DASHBOARD: "/dashboard",
   LANDLORD_OVERVIEW: (pgId: string) => `/${pgId}/overview`,
+  TENANT_PORTAL: "/portal",
 } as const;
 
 export const PLAN_LIMITS = {

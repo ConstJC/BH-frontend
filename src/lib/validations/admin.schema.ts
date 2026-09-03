@@ -45,7 +45,7 @@ export type AddonDto = z.infer<typeof addonSchema>;
 
 export const subscriptionPlanSchema = z.object({
   name: z.string().min(1, "Plan name is required"),
-  priceMonthly: z.number().min(0, "Monthly price must be 0 or more"),
+  priceAmount: z.number().min(0, "Price must be 0 or more"),
   maxUnits: z.number().int().min(0, "Max units must be 0 or more"),
   maxUnitsPerProperty: z
     .number()

@@ -25,7 +25,7 @@ interface SubscriptionPlanFormSheetProps {
 
 interface FormState {
   name: string;
-  priceMonthly: string;
+  priceAmount: string;
   maxUnits: string;
   maxUnitsPerProperty: string;
   maxProperties: string;
@@ -36,7 +36,7 @@ interface FormState {
 
 const emptyForm: FormState = {
   name: "",
-  priceMonthly: "",
+  priceAmount: "",
   maxUnits: "",
   maxUnitsPerProperty: "",
   maxProperties: "",
@@ -49,7 +49,7 @@ function toFormState(initialData?: AdminSubscriptionPlan | null): FormState {
   if (!initialData) return emptyForm;
   return {
     name: initialData.name,
-    priceMonthly: String(initialData.priceMonthly),
+    priceAmount: String(initialData.priceAmount),
     maxUnits: String(initialData.maxUnits),
     maxUnitsPerProperty: String(initialData.maxUnitsPerProperty ?? 0),
     maxProperties: String(initialData.maxProperties),
@@ -114,7 +114,7 @@ export function SubscriptionPlanFormSheet({
 
     setForm((prev) => ({
       ...prev,
-      priceMonthly: String(source.priceMonthly),
+      priceAmount: String(source.priceAmount),
       maxUnits: String(source.maxUnits),
       maxUnitsPerProperty: String(source.maxUnitsPerProperty),
       maxProperties: String(source.maxProperties),
@@ -129,7 +129,7 @@ export function SubscriptionPlanFormSheet({
     e.preventDefault();
     const parsed = subscriptionPlanSchema.safeParse({
       name: form.name.trim(),
-      priceMonthly: Number(form.priceMonthly),
+      priceAmount: Number(form.priceAmount),
       maxUnits: Number(form.maxUnits),
       maxUnitsPerProperty: Number(form.maxUnitsPerProperty),
       maxProperties: Number(form.maxProperties),
@@ -224,15 +224,15 @@ export function SubscriptionPlanFormSheet({
               type="number"
               min={0}
               step="0.01"
-              value={form.priceMonthly}
+              value={form.priceAmount}
               onChange={(e) =>
-                setForm((p) => ({ ...p, priceMonthly: e.target.value }))
+                setForm((p) => ({ ...p, priceAmount: e.target.value }))
               }
               className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-primary-500"
               placeholder="0.00"
             />
-            {errors.priceMonthly && (
-              <p className="text-xs text-danger-600">{errors.priceMonthly}</p>
+            {errors.priceAmount && (
+              <p className="text-xs text-danger-600">{errors.priceAmount}</p>
             )}
           </div>
 

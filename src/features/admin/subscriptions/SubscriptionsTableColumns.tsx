@@ -36,10 +36,10 @@ export function getSubscriptionsColumns({
     {
       header: "Price/mo",
       id: "price",
-      accessorFn: (s) => s.plan.priceMonthly,
+      accessorFn: (s) => s.plan.priceAmount,
       cell: ({ row }) => (
         <span className="text-slate-700">
-          {formatCurrency(row.original.plan.priceMonthly, "PHP")}
+          {formatCurrency(row.original.plan.priceAmount, "PHP")}
         </span>
       ),
     },
