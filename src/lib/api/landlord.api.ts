@@ -2,6 +2,7 @@ import { apiClient } from "./client";
 import type {
   Property,
   Unit,
+  OrgMember,
   Tenant,
   Lease,
   Payment,
@@ -155,6 +156,11 @@ export async function updateUnit(
 
 export async function deleteUnit(pgId: string, unitId: string): Promise<void> {
   await apiClient.delete(`/property-groups/${pgId}/units/${unitId}`);
+}
+
+export async function getMembers(pgId: string): Promise<OrgMember[]> {
+  const { data } = await apiClient.get(`/property-groups/${pgId}/members`);
+  return unwrapList<OrgMember>(data);
 }
 
 export async function getTenants(pgId: string): Promise<Tenant[]> {
@@ -374,6 +380,7 @@ export const landlordApi = {
   createUnit,
   updateUnit,
   deleteUnit,
+  getMembers,
   getTenants,
   getTenant,
   createTenant,

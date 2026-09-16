@@ -37,6 +37,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { SlideOver } from "@/components/common/SlideOver";
+import { UnitDetailsPanel } from "@/features/properties/UnitDetailsPanel";
 import { toast } from "sonner";
 import type { UnitType } from "@/types/domain.types";
 
@@ -785,48 +786,7 @@ export default function PropertyDetailPage({
           </div>
         ) : (
           <div className="space-y-6">
-            <Card>
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-lg">Unit Information</CardTitle>
-                  <StatusBadge status={selectedUnit.status} />
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  <div>
-                    <p className="text-sm text-slate-500">Property</p>
-                    <p className="mt-1 font-medium text-slate-900">
-                      {selectedUnit.property?.propertyName ?? "N/A"}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-slate-500">Unit Type</p>
-                    <p className="mt-1 font-medium text-slate-900">
-                      {selectedUnit.unitType.replace(/_/g, " ")}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-slate-500">Monthly Rent</p>
-                    <p className="mt-1 font-medium text-slate-900">
-                      {formatPeso(selectedUnit.monthlyRent)}/month
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-slate-500">Floor Number</p>
-                    <p className="mt-1 font-medium text-slate-900">
-                      {selectedUnit.floorNumber ?? "N/A"}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-slate-500">Max Occupants</p>
-                    <p className="mt-1 font-medium text-slate-900">
-                      {selectedUnit.maxOccupants ?? "N/A"}
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+            <UnitDetailsPanel pgId={pgId} unit={selectedUnit} />
 
             <Card>
               <CardHeader>

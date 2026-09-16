@@ -5,10 +5,9 @@ import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { StatusBadge } from "@/components/common/StatusBadge";
 import { useUnit } from "@/features/landlord/hooks/useUnits";
+import { UnitDetailsPanel } from "@/features/properties/UnitDetailsPanel";
 import { Home, User } from "lucide-react";
-import { formatPeso } from "@/lib/utils";
 
 export default function UnitDetailPage({
   params,
@@ -73,48 +72,7 @@ export default function UnitDetailPage({
       />
 
       <div className="mt-6 space-y-6">
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-lg">Unit Information</CardTitle>
-              <StatusBadge status={unit.status} />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div>
-                <p className="text-sm text-slate-500">Property</p>
-                <p className="mt-1 font-medium text-slate-900">
-                  {unit.property?.propertyName ?? "N/A"}
-                </p>
-              </div>
-              <div>
-                <p className="text-sm text-slate-500">Unit Type</p>
-                <p className="mt-1 font-medium text-slate-900">
-                  {unit.unitType.replace(/_/g, " ")}
-                </p>
-              </div>
-              <div>
-                <p className="text-sm text-slate-500">Monthly Rent</p>
-                <p className="mt-1 font-medium text-slate-900">
-                  {formatPeso(unit.monthlyRent)}
-                </p>
-              </div>
-              <div>
-                <p className="text-sm text-slate-500">Floor Number</p>
-                <p className="mt-1 font-medium text-slate-900">
-                  {unit.floorNumber ?? "N/A"}
-                </p>
-              </div>
-              <div>
-                <p className="text-sm text-slate-500">Max Occupants</p>
-                <p className="mt-1 font-medium text-slate-900">
-                  {unit.maxOccupants ?? "N/A"}
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        <UnitDetailsPanel pgId={pgId} unit={unit} />
 
         <Card>
           <CardHeader>

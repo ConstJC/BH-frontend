@@ -7,6 +7,20 @@ export type UserRole = "ADMIN" | "USER";
 export type UserType = "SYSTEM_ADMIN" | "LANDLORD" | "TENANT";
 export type OrgRole = "OWNER" | "ADMIN" | "STAFF";
 
+export interface OrgMember {
+  id: string;
+  user: {
+    id: string;
+    email: string;
+    firstName: string;
+    lastName: string;
+  };
+  role: {
+    code: OrgRole;
+    name: string;
+  };
+}
+
 export type PropertyType =
   | "BOARDING_HOUSE"
   | "APARTMENT_BUILDING"
