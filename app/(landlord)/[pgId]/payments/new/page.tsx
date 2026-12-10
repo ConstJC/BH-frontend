@@ -11,6 +11,7 @@ import {
 } from "@/features/landlord/hooks/usePayments";
 import { formatDate, formatPeriod, formatPeso, todayLocalISO } from "@/lib/utils";
 import type { PaymentMethod } from "@/types/domain.types";
+import { SearchSelect } from "@/components/ui/search-select";
 
 const METHODS: PaymentMethod[] = [
   "CASH",
@@ -174,22 +175,22 @@ export default function RecordPaymentPage() {
           >
             Tenant and unit
           </label>
-          <select
+          <SearchSelect
             id="lease"
+            className="mt-1"
             value={leaseId}
-            onChange={(e) => {
-              setLeaseId(e.target.value);
+            onChange={(v) => {
+              setLeaseId(v);
               setTargetInvoiceId("");
             }}
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-          >
-            <option value="">Select a tenant…</option>
-            {leaseOptions.map((option) => (
-              <option key={option.leaseId} value={option.leaseId}>
-                {option.label} — {formatPeso(option.owed)} owed
-              </option>
-            ))}
-          </select>
+            options={leaseOptions.map((option) => ({
+              value: option.leaseId,
+              label: option.label,
+              description: `${formatPeso(option.owed)} owed`,
+            }))}
+            placeholder="Type a tenant or unit"
+            emptyText="No tenants match"
+          />
         </div>
 
         {leaseId && (
@@ -200,34 +201,34 @@ export default function RecordPaymentPage() {
             >
               Apply to
             </label>
-            <select
+            <SearchSelect
               id="invoice"
+              className="mt-1"
               value={targetInvoiceId}
-              onChange={(e) => {
-                setTargetInvoiceId(e.target.value);
-                const invoice = invoicesForLease.find(
-                  (i) => i.id === e.target.value,
-                );
+              options={[
+                { value: "", label: "Oldest bill first (recommended)" },
+                ...invoicesForLease.map((invoice) => ({
+                  value: invoice.id,
+                  label: `${invoice.invoiceNumber ?? "Invoice"} · ${formatPeriod(
+                    invoice.periodStart,
+                    invoice.periodEnd,
+                  )}`,
+                  description: `${formatPeso(
+                    invoice.balance ?? invoice.total - invoice.amountPaid,
+                  )} owed`,
+                })),
+              ]}
+              onChange={(v) => {
+                setTargetInvoiceId(v);
+                const invoice = invoicesForLease.find((i) => i.id === v);
                 if (invoice) {
                   setAmount(
                     String(invoice.balance ?? invoice.total - invoice.amountPaid),
                   );
                 }
               }}
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-            >
-              <option value="">
-                Oldest bill first (recommended)
-              </option>
-              {invoicesForLease.map((invoice) => (
-                <option key={invoice.id} value={invoice.id}>
-                  {invoice.invoiceNumber ?? "Invoice"} ·{" "}
-                  {formatPeriod(invoice.periodStart, invoice.periodEnd)} ·{" "}
-                  {formatPeso(invoice.balance ?? invoice.total - invoice.amountPaid)}{" "}
-                  owed
-                </option>
-              ))}
-            </select>
+              placeholder="Choose a bill"
+            />
             <p className="mt-1 text-xs text-slate-500">
               Leave on the default and the payment is applied to the oldest
               unpaid bill first. Anything left over stays on the tenant&apos;s

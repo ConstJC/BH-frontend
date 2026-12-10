@@ -18,6 +18,7 @@ import { FileText, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import type { LeaseType, Tenant } from "@/types/domain.types";
 import { formatPeso, todayLocalISO, toFiniteNumber } from "@/lib/utils";
+import { SearchSelect } from "@/components/ui/search-select";
 
 const leaseTypeOptions: Array<{ value: LeaseType; label: string }> = [
   { value: "MONTHLY", label: "Monthly" },
@@ -452,24 +453,22 @@ export default function NewLeasePage() {
                 >
                   Tenant
                 </label>
-                <select
+                <SearchSelect
                   id="tenantId"
                   value={selectedTenantId}
-                  onChange={(event) => setTenantId(event.target.value)}
-                  className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm"
+                  onChange={setTenantId}
+                  options={eligibleTenants.map((tenant) => ({
+                    value: tenant.id,
+                    label: `${tenant.firstName} ${tenant.lastName}`,
+                  }))}
+                  placeholder={
+                    eligibleTenants.length
+                      ? "Type a tenant name"
+                      : "No eligible tenants yet"
+                  }
                   disabled={!eligibleTenants.length}
                   required
-                >
-                  {!eligibleTenants.length ? (
-                    <option value="">No eligible tenants yet</option>
-                  ) : (
-                    eligibleTenants.map((tenant) => (
-                      <option key={tenant.id} value={tenant.id}>
-                        {tenant.firstName} {tenant.lastName}
-                      </option>
-                    ))
-                  )}
-                </select>
+                />
               </div>
 
               <div className="space-y-2">
@@ -479,25 +478,26 @@ export default function NewLeasePage() {
                 >
                   Available Unit
                 </label>
-                <select
+                <SearchSelect
                   id="unitId"
                   value={selectedUnitId}
-                  onChange={(event) => onUnitChange(event.target.value)}
-                  className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm"
-                  required
-                >
-                  {availableUnits.map((unit) => (
-                    <option key={unit.id} value={unit.id}>
-                      {unit.property?.propertyName
+                  onChange={onUnitChange}
+                  options={availableUnits.map((unit) => ({
+                    value: unit.id,
+                    label: `${
+                      unit.property?.propertyName
                         ? `${unit.property.propertyName} - `
-                        : ""}
-                      {unit.unitName}
-                      {unit.occupancyMode === "SLOTTED"
+                        : ""
+                    }${unit.unitName}${
+                      unit.occupancyMode === "SLOTTED"
                         ? ` (by the bed · ${unit.capacity ?? 0} beds)`
-                        : ""}
-                    </option>
-                  ))}
-                </select>
+                        : ""
+                    }`,
+                  }))}
+                  placeholder="Type a unit or property"
+                  emptyText="No available units"
+                  required
+                />
               </div>
 
               {isSlotted && (
@@ -515,22 +515,21 @@ export default function NewLeasePage() {
                     </p>
                   ) : (
                     <>
-                      <select
+                      <SearchSelect
                         id="unitSlotId"
                         value={selectedSlotId}
-                        onChange={(event) => onSlotChange(event.target.value)}
-                        className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm"
-                        required
-                      >
-                        {freeSlots.map((slot) => (
-                          <option key={slot.id} value={slot.id}>
-                            {slot.slotLabel}
-                            {slot.monthlyRent != null
+                        onChange={onSlotChange}
+                        options={freeSlots.map((slot) => ({
+                          value: slot.id,
+                          label: `${slot.slotLabel}${
+                            slot.monthlyRent != null
                               ? ` — ${formatPeso(slot.monthlyRent)}`
-                              : ""}
-                          </option>
-                        ))}
-                      </select>
+                              : ""
+                          }`,
+                        }))}
+                        placeholder="Type a bed"
+                        required
+                      />
                       <p className="text-xs text-slate-500">
                         This unit is leased by the bed, so the lease covers one
                         slot rather than the whole room.

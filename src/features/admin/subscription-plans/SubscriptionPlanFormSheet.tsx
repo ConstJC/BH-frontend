@@ -11,6 +11,7 @@ import type {
   AccessMenuCatalogItem,
   AccessPermissionCatalogItem,
 } from "@/lib/api/admin.api";
+import { SearchSelect } from "@/components/ui/search-select";
 
 interface SubscriptionPlanFormSheetProps {
   open: boolean;
@@ -169,18 +170,16 @@ export function SubscriptionPlanFormSheet({
       <form className="space-y-6" onSubmit={handleSubmit}>
         <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto]">
-            <select
+            <SearchSelect
               value={copyFromPlanId}
-              onChange={(e) => setCopyFromPlanId(e.target.value)}
-              className="h-10 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900"
-            >
-              <option value="">Copy from existing plan...</option>
-              {selectableCopyPlans.map((plan) => (
-                <option key={plan.id} value={plan.id}>
-                  {plan.name}
-                </option>
-              ))}
-            </select>
+              onChange={setCopyFromPlanId}
+              options={selectableCopyPlans.map((plan) => ({
+                value: plan.id,
+                label: plan.name,
+              }))}
+              placeholder="Copy from existing plan..."
+              emptyText="No plans match"
+            />
             <button
               type="button"
               onClick={applyCopyFromPlan}
