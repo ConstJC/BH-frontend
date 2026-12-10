@@ -13,7 +13,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         className={cn(
           "inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
           {
-            "bg-primary-700 text-white hover:bg-primary-600":
+            "bg-primary-600 text-white hover:bg-primary-700":
               variant === "default",
             "bg-danger-600 text-white hover:bg-danger-700":
               variant === "destructive",

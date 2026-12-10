@@ -168,7 +168,9 @@ export function SubscriptionsTable() {
                 <DataTable
                   columns={columns}
                   data={rows}
-                  onRowSelectionChange={(selected) => setSelectedCount(selected)}
+                  onRowSelectionChange={(selected) =>
+                    setSelectedCount(selected)
+                  }
                 />
                 <DataTablePagination
                   page={meta.page}

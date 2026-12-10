@@ -74,7 +74,9 @@ export const createAdminPropertyGroupSchema = z.object({
     .trim()
     .min(2, "Timezone is required")
     .max(64, "Timezone is too long"),
-  ownerUserId: z.string().min(1, "Select a landlord owner"),
+  ownerFirstName: z.string().trim().min(2, "First name is required").max(50),
+  ownerLastName: z.string().trim().min(2, "Last name is required").max(50),
+  ownerEmail: z.string().trim().email("Enter a valid email address"),
 });
 export type CreateAdminPropertyGroupDto = z.infer<
   typeof createAdminPropertyGroupSchema
@@ -136,3 +138,42 @@ export const createAdminUserSchema = z
     }
   });
 export type CreateAdminUserDto = z.infer<typeof createAdminUserSchema>;
+
+export const editAdminUserSchema = z.object({
+  firstName: z.string().trim().min(2, "First name is required").max(50),
+  lastName: z.string().trim().min(2, "Last name is required").max(50),
+  email: z.string().trim().email("Enter a valid email address"),
+  phone: z.string().trim().max(32, "Phone number is too long"),
+  role: z.enum(["ADMIN", "USER"]),
+  userType: z.enum(["SYSTEM_ADMIN", "LANDLORD", "TENANT"]),
+});
+export type EditAdminUserDto = z.infer<typeof editAdminUserSchema>;
+
+const accessScope = z.enum(["SYSTEM_ADMIN", "LANDLORD", "BOTH"]);
+const accessCode = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z][A-Z0-9_]{1,63}$/, "Use UPPER_SNAKE_CASE, 2-64 characters");
+
+export const accessMenuSchema = z.object({
+  code: accessCode,
+  label: z.string().trim().min(1, "Label is required").max(100),
+  scope: accessScope,
+  routePattern: z
+    .string()
+    .trim()
+    .regex(/^\//, 'Route must start with "/"')
+    .max(200),
+  sortOrder: z.number().int().min(0).max(10000),
+  isVisible: z.boolean(),
+});
+export type AccessMenuDto = z.infer<typeof accessMenuSchema>;
+
+export const accessRoleSchema = z.object({
+  code: accessCode,
+  name: z.string().trim().min(1, "Name is required").max(100),
+  scope: accessScope,
+  description: z.string().trim().max(500).optional(),
+});
+export type AccessRoleDto = z.infer<typeof accessRoleSchema>;

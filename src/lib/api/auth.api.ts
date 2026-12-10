@@ -7,6 +7,7 @@ import type {
   ForgotPasswordDto,
   ResetPasswordDto,
   VerifyEmailDto,
+  ChangePasswordDto,
 } from "@/lib/validations/auth.schema";
 import type { LoginUser } from "@/types/domain.types";
 
@@ -79,6 +80,17 @@ export async function verifyEmail(
 ): Promise<{ message: string }> {
   const { data } = await authHttp.post<{ data: { message: string } }>(
     API_ENDPOINTS.AUTH.VERIFY_EMAIL,
+    dto,
+  );
+  return data.data;
+}
+
+/** Revokes every session server-side, so the caller must sign out afterwards. */
+export async function changePassword(
+  dto: Pick<ChangePasswordDto, "currentPassword" | "newPassword">,
+): Promise<{ message: string }> {
+  const { data } = await apiClient.post<{ data: { message: string } }>(
+    API_ENDPOINTS.AUTH.CHANGE_PASSWORD,
     dto,
   );
   return data.data;

@@ -11,7 +11,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "RentHub",
+  title: "BHouse",
   description: "Property and tenant management for landlords",
 };
 

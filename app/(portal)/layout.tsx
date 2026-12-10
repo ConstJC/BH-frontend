@@ -34,7 +34,7 @@ export default async function PortalLayout({
       <header className="sticky top-0 z-10 border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
           <Link href="/portal" className="text-base font-semibold text-slate-900">
-            RentHub
+            BHouse
           </Link>
           <SignOutButton />
         </div>

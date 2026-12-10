@@ -11,7 +11,7 @@ export default async function PropertyGroupLayout({
   const { pgId } = await params;
   return (
     <PropertyGroupProvider pgId={pgId}>
-      <AppShell pgId={pgId} isAdmin={false} title="RentHub">
+      <AppShell pgId={pgId} isAdmin={false} title="BHouse">
         {children}
       </AppShell>
     </PropertyGroupProvider>

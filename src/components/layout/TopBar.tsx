@@ -2,10 +2,19 @@
 
 import { useSidebarStore } from "@/stores/sidebar.store";
 import { signOut, useSession } from "next-auth/react";
-import { Menu, LogOut, Bell, Search, User, ChevronDown } from "lucide-react";
+import {
+  Menu,
+  LogOut,
+  Bell,
+  Search,
+  User,
+  KeyRound,
+  ChevronDown,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { ChangePasswordSheet } from "@/features/profile/ChangePasswordSheet";
 
 function ProfileDropdown({
   isAdmin,
@@ -30,11 +39,13 @@ function ProfileDropdown({
 
   const firstName =
     user?.name?.split(" ")[0] || user?.email?.split("@")[0] || "User";
-  const landlordSettingsUrl = pgId ? `/${pgId}/settings` : "/";
-  const profileUrl = isAdmin ? "/dashboard/profile" : landlordSettingsUrl;
-  const accountSettingsUrl = isAdmin
-    ? "/dashboard/settings"
-    : landlordSettingsUrl;
+  // Profile is not plan-gated, unlike the landlord Settings page.
+  const profileUrl = isAdmin
+    ? "/dashboard/profile"
+    : pgId
+      ? `/${pgId}/profile`
+      : "/";
+  const [passwordOpen, setPasswordOpen] = useState(false);
 
   return (
     <div className="relative">
@@ -75,12 +86,12 @@ function ProfileDropdown({
               type="button"
               onClick={() => {
                 setIsOpen(false);
-                router.push(accountSettingsUrl);
+                setPasswordOpen(true);
               }}
               className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"
             >
-              <User className="h-4 w-4" />
-              Account Settings
+              <KeyRound className="h-4 w-4" />
+              Change Password
             </button>
             <button
               type="button"
@@ -96,6 +107,10 @@ function ProfileDropdown({
           </div>
         </>
       )}
+      <ChangePasswordSheet
+        open={passwordOpen}
+        onClose={() => setPasswordOpen(false)}
+      />
     </div>
   );
 }

@@ -1,16 +1,15 @@
 import { PageHeader } from "@/components/common/PageHeader";
+import { MenusTable } from "@/features/admin/settings/MenusTable";
 
 export default function MenusSettingsPage() {
   return (
     <>
       <PageHeader
         title="Menus"
-        description="Configure menu visibility and ordering by role."
+        description="Manage the navigation items that roles can be granted."
       />
-      <div className="mt-4 rounded-lg border border-slate-200 bg-white p-4">
-        <p className="text-sm text-slate-600">
-          Menu configuration UI placeholder.
-        </p>
+      <div className="mt-4">
+        <MenusTable />
       </div>
     </>
   );

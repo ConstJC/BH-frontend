@@ -1,40 +1,90 @@
 @import "tailwindcss";
 
-/* RentHub palette — Tailwind v4 @theme */
+/* BHouse light theme — Teal + Mint + White. Tokens mirror --rh-* below (shared with admin + Flutter). */
 @theme inline {
-  /* Primary (navy) — BASE #1e3a5f */
-  --color-primary-950: #0a1628;
-  --color-primary-900: #0f2040;
-  --color-primary-800: #152d58;
-  --color-primary-700: #1e3a5f;
-  --color-primary-600: #2a4f82;
-  --color-primary-500: #3464a4;
-  --color-primary-400: #5c89c4;
-  --color-primary-300: #8aafd8;
-  --color-primary-200: #b8cfec;
-  --color-primary-100: #dce8f5;
-  --color-primary-50: #eef4fb;
-  /* Accent */
-  --color-accent-600: #0284c7;
-  --color-accent-500: #0ea5e9;
-  --color-accent-400: #38bdf8;
-  --color-accent-100: #e0f2fe;
-  --color-accent-50: #f0f9ff;
-  /* Success */
-  --color-success-700: #15803d;
-  --color-success-600: #16a34a;
-  --color-success-200: #bbf7d0;
-  --color-success-100: #dcfce7;
-  /* Warning */
-  --color-warning-700: #b45309;
-  --color-warning-600: #d97706;
-  --color-warning-200: #fde68a;
-  --color-warning-100: #fef3c7;
-  /* Danger */
-  --color-danger-700: #b91c1c;
-  --color-danger-600: #dc2626;
-  --color-danger-200: #fecaca;
-  --color-danger-100: #fee2e2;
+  /* Primary (teal): 900 sidebar, 700 secondary/links, 600 actions, 200 active nav */
+  --color-primary-950: #061f1d;
+  --color-primary-900: #093330;
+  --color-primary-800: #0f4a45;
+  --color-primary-700: #146059;
+  --color-primary-600: #0c776f;
+  --color-primary-500: #2a8f86;
+  --color-primary-400: #5fb0a8;
+  --color-primary-300: #86c3be;
+  --color-primary-200: #b3d3d1;
+  --color-primary-100: #d9eae9;
+  --color-primary-50: #eef6f6;
+  /* Accent = info / Vacant */
+  --color-accent-600: #397c91;
+  --color-accent-500: #4a93a9;
+  --color-accent-400: #6fadbf;
+  --color-accent-200: #bfd9e1;
+  --color-accent-100: #e6f1f3;
+  --color-accent-50: #f2f8f9;
+  /* Success = Paid / Active */
+  --color-success-700: #0f5a3b;
+  --color-success-600: #16734c;
+  --color-success-200: #b9decd;
+  --color-success-100: #e4f3ed;
+  --color-success-50: #f1f9f6;
+  /* Warning = Pending (700 darkened for text contrast) */
+  --color-warning-700: #8a5d0a;
+  --color-warning-600: #d99a24;
+  --color-warning-200: #f2dca5;
+  --color-warning-100: #fff4dc;
+  --color-warning-50: #fffaee;
+  /* Danger = Overdue */
+  --color-danger-700: #a00219;
+  --color-danger-600: #ca0321;
+  --color-danger-500: #dc3a52;
+  --color-danger-200: #f0c2c9;
+  --color-danger-100: #faeaed;
+  --color-danger-50: #fdf5f6;
+  /* Neutral = Inactive */
+  --color-neutral-600: #687271;
+  --color-neutral-100: #f0f1f1;
+  /* Remap Tailwind stock scales so legacy classes follow the BHouse palette */
+  --color-slate-50: #f4f8f8;
+  --color-slate-100: #e7f1f2; /* page background */
+  --color-slate-200: #dce5e5; /* borders */
+  --color-slate-300: #c4d2d2;
+  --color-slate-400: #9ba2a2; /* muted */
+  --color-slate-500: #5a6261; /* secondary text */
+  --color-slate-600: #4a5352;
+  --color-slate-700: #2f3938;
+  --color-slate-800: #1b2625;
+  --color-slate-900: #0d1d1c; /* headings */
+  --color-slate-950: #081413;
+  --color-blue-50: var(--color-primary-50);
+  --color-blue-100: var(--color-primary-100);
+  --color-blue-200: var(--color-primary-200);
+  --color-blue-600: var(--color-primary-600);
+  --color-blue-700: var(--color-primary-700);
+  --color-blue-900: var(--color-primary-900);
+  --color-red-50: var(--color-danger-50);
+  --color-red-200: var(--color-danger-200);
+  --color-red-500: var(--color-danger-500);
+  --color-red-600: var(--color-danger-600);
+  --color-red-700: var(--color-danger-700);
+  --color-red-900: #6b0112;
+  --color-green-500: var(--color-success-600);
+  --color-green-600: var(--color-success-600);
+  --color-emerald-50: var(--color-success-50);
+  --color-emerald-200: var(--color-success-200);
+  --color-emerald-700: var(--color-success-700);
+  --color-amber-50: var(--color-warning-50);
+  --color-amber-200: var(--color-warning-200);
+  --color-amber-700: var(--color-warning-700);
+  --color-yellow-50: var(--color-warning-50);
+  --color-yellow-200: var(--color-warning-200);
+  --color-yellow-500: var(--color-warning-600);
+  --color-yellow-600: var(--color-warning-600);
+  --color-yellow-700: var(--color-warning-700);
+  --color-yellow-900: #4d3406;
+  --color-orange-100: var(--color-warning-100);
+  --color-orange-200: var(--color-warning-200);
+  --color-orange-500: var(--color-warning-600);
+  --color-orange-700: var(--color-warning-700);
   /* Theme layer for existing tokens */
   --color-background: var(--bg-page);
   --color-foreground: var(--text-primary);
@@ -42,17 +92,42 @@
 
 @layer base {
   :root {
-    /* Page surfaces */
-    --bg-page: #f1f5f9;
-    --bg-card: #ffffff;
-    --bg-sidebar: #1e3a5f;
+    /* BHouse brand */
+    --rh-primary: #146059;
+    --rh-primary-dark: #093330;
+    --rh-primary-action: #0c776f;
+    --rh-primary-light: #b3d3d1;
+    /* Application */
+    --rh-background: #e7f1f2;
+    --rh-surface: #ffffff;
+    --rh-surface-secondary: #e6f1f3;
+    /* Typography */
+    --rh-text-primary: #0d1d1c;
+    --rh-text-secondary: #5a6261;
+    --rh-text-muted: #9ba2a2;
     /* Borders */
-    --border: #e2e8f0;
-    --border-strong: #cbd5e1;
-    /* Text */
-    --text-primary: #0f2040;
-    --text-secondary: #475569;
-    --text-muted: #94a3b8;
+    --rh-border: #dce5e5;
+    /* Status */
+    --rh-success: #16734c;
+    --rh-success-bg: #e4f3ed;
+    --rh-warning: #d99a24;
+    --rh-warning-bg: #fff4dc;
+    --rh-danger: #ca0321;
+    --rh-danger-bg: #faeaed;
+    --rh-info: #397c91;
+    --rh-info-bg: #e6f1f3;
+    --rh-neutral: #687271;
+    --rh-neutral-bg: #f0f1f1;
+
+    /* Legacy aliases used by existing code */
+    --bg-page: var(--rh-background);
+    --bg-card: var(--rh-surface);
+    --bg-sidebar: var(--rh-primary-dark);
+    --border: var(--rh-border);
+    --border-strong: #c4d2d2;
+    --text-primary: var(--rh-text-primary);
+    --text-secondary: var(--rh-text-secondary);
+    --text-muted: var(--rh-text-muted);
     --text-inverse: #ffffff;
   }
 

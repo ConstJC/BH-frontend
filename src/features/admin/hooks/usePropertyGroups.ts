@@ -81,10 +81,16 @@ export function useCreateAdminPropertyGroup() {
   return useMutation({
     mutationFn: (data: CreateAdminPropertyGroupDto) =>
       adminApi.createPropertyGroup(data),
-    onSuccess: () => {
+    onSuccess: (res: { inviteEmailSent?: boolean }) => {
       qc.invalidateQueries({ queryKey: adminPropertyGroupKeys.all() });
       qc.invalidateQueries({ queryKey: ["adminUsers"] });
-      toast.success("Property group created successfully");
+      if (res?.inviteEmailSent === false) {
+        toast.warning(
+          "Property group created, but the invite email failed. The owner can use 'Forgot password' to set a password.",
+        );
+      } else {
+        toast.success("Property group created. Setup email sent to the owner.");
+      }
     },
     onError: (err: Error) =>
       toast.error(err.message || "Failed to create property group"),

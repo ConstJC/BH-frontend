@@ -40,6 +40,7 @@ const LANDLORD_LABELS: Record<string, string> = {
   reports: "Reports",
   subscription: "Subscription",
   settings: "Settings",
+  profile: "My Profile",
   new: "New",
   record: "Record Payment",
 };

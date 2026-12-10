@@ -6,6 +6,8 @@ const statusMap = {
   PARTIAL: "bg-warning-100 text-warning-700 border-warning-200",
   OVERDUE: "bg-danger-100 text-danger-700 border-danger-200",
   ACTIVE: "bg-primary-100 text-primary-700 border-primary-200",
+  ARCHIVED: "bg-slate-100 text-slate-500 border-slate-200",
+  BOTH: "bg-slate-100 text-slate-700 border-slate-200",
   CLOSED: "bg-slate-100 text-slate-600 border-slate-200",
   EXPIRED: "bg-warning-100 text-warning-700 border-warning-200",
   AVAILABLE: "bg-success-100 text-success-700 border-success-200",
@@ -38,6 +40,8 @@ const statusMap = {
   USER_ACTIVE: "bg-success-100 text-success-700 border-success-200",
   USER_INACTIVE: "bg-slate-100 text-slate-500 border-slate-200",
   USER_UNVERIFIED: "bg-warning-100 text-warning-700 border-warning-200",
+  INVITE_PENDING: "bg-accent-100 text-accent-600 border-accent-200",
+  INVITE_EXPIRED: "bg-danger-100 text-danger-700 border-danger-200",
 
   // Admin portal: user type
   SYSTEM_ADMIN: "bg-primary-100 text-primary-700 border-primary-200",
@@ -62,6 +66,14 @@ const statusMap = {
 
   // Admin portal: org status
   SUSPENDED: "bg-danger-100 text-danger-700 border-danger-200",
+
+  // Deposit ledger entries. Money in is neutral, money out reads as a debit,
+  // and a forfeit is the one an operator should notice at a glance.
+  COLLECTED: "bg-primary-100 text-primary-700 border-primary-200",
+  APPLIED: "bg-accent-100 text-accent-600 border-accent-200",
+  FORFEITED: "bg-danger-100 text-danger-700 border-danger-200",
+  CARRIED_FORWARD: "bg-slate-100 text-slate-600 border-slate-200",
+  ADJUSTED: "bg-warning-100 text-warning-700 border-warning-200",
 } as const;
 
 type StatusKey = keyof typeof statusMap;
@@ -72,6 +84,8 @@ const labelMap: Record<StatusKey, string> = {
   PARTIAL: "Partial",
   OVERDUE: "Overdue",
   ACTIVE: "Active",
+  ARCHIVED: "Archived",
+  BOTH: "Both",
   CLOSED: "Closed",
   EXPIRED: "Expired",
   AVAILABLE: "Available",
@@ -101,6 +115,8 @@ const labelMap: Record<StatusKey, string> = {
   USER_ACTIVE: "Active",
   USER_INACTIVE: "Inactive",
   USER_UNVERIFIED: "Unverified",
+  INVITE_PENDING: "Invite Pending",
+  INVITE_EXPIRED: "Invite Expired",
 
   SYSTEM_ADMIN: "System Admin",
   LANDLORD: "Landlord",
@@ -120,19 +136,27 @@ const labelMap: Record<StatusKey, string> = {
   METERED: "Metered",
 
   SUSPENDED: "Suspended",
+
+  COLLECTED: "Collected",
+  APPLIED: "Applied",
+  FORFEITED: "Forfeited",
+  CARRIED_FORWARD: "Carried forward",
+  ADJUSTED: "Adjusted",
 };
 
 export function StatusBadge({
   status,
+  label: labelOverride,
   className,
 }: {
   status: string;
+  label?: string;
   className?: string;
 }) {
   const key = status as StatusKey;
   const style =
     statusMap[key] ?? "bg-slate-100 text-slate-600 border-slate-200";
-  const label = labelMap[key] ?? status.replace(/_/g, " ");
+  const label = labelOverride ?? labelMap[key] ?? status.replace(/_/g, " ");
   return (
     <span
       className={cn(

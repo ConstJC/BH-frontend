@@ -17,7 +17,7 @@ import { EmptyState } from "@/components/common/EmptyState";
 import { FileText, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import type { LeaseType, Tenant } from "@/types/domain.types";
-import { toFiniteNumber } from "@/lib/utils";
+import { formatPeso, todayLocalISO, toFiniteNumber } from "@/lib/utils";
 
 const leaseTypeOptions: Array<{ value: LeaseType; label: string }> = [
   { value: "MONTHLY", label: "Monthly" },
@@ -44,8 +44,20 @@ export default function NewLeasePage() {
 
   const [createdTenants, setCreatedTenants] = useState<Tenant[]>([]);
 
+  /**
+   * Units that can take a new lease.
+   *
+   * A SLOTTED unit is leasable while any bed is free, so it qualifies at
+   * PARTIALLY_OCCUPIED too — filtering on AVAILABLE alone hid every dorm that
+   * already had one tenant, which is the normal state of a boarding house.
+   */
   const availableUnits = useMemo(
-    () => (units ?? []).filter((unit) => unit.status === "AVAILABLE"),
+    () =>
+      (units ?? []).filter((unit) =>
+        unit.occupancyMode === "SLOTTED"
+          ? ["AVAILABLE", "PARTIALLY_OCCUPIED", "RESERVED"].includes(unit.status)
+          : unit.status === "AVAILABLE",
+      ),
     [units],
   );
 
@@ -60,14 +72,14 @@ export default function NewLeasePage() {
     return Array.from(map.values());
   }, [tenants, createdTenants]);
 
+  /**
+   * Only a blacklisted tenant is barred. v2.1 also excluded anyone with an
+   * active lease, which is wrong once a unit can be leased per bed — a tenant
+   * may legitimately hold a second slot, and the one-live-lease-per-slot rule
+   * is enforced by the database, not by hiding people from this list.
+   */
   const eligibleTenants = useMemo(
-    () =>
-      tenantOptions.filter((tenant) => {
-        if (tenant.status === "BLACKLISTED") return false;
-        return !(tenant.leases ?? []).some(
-          (lease) => lease.status === "ACTIVE",
-        );
-      }),
+    () => tenantOptions.filter((tenant) => tenant.status !== "BLACKLISTED"),
     [tenantOptions],
   );
 
@@ -79,10 +91,14 @@ export default function NewLeasePage() {
 
   const [tenantId, setTenantId] = useState("");
   const [unitId, setUnitId] = useState("");
+  const [unitSlotId, setUnitSlotId] = useState("");
   const [leaseType, setLeaseType] = useState<LeaseType>("MONTHLY");
-  const [moveInDate, setMoveInDate] = useState(
-    new Date().toISOString().slice(0, 10),
-  );
+  const today = todayLocalISO();
+  // startDate is required by the API; endDate is what makes EXPIRED reachable,
+  // so a lease created without one would bill forever.
+  const [startDate, setStartDate] = useState(today);
+  const [endDate, setEndDate] = useState("");
+  const [moveInDate, setMoveInDate] = useState(today);
   const [rentAmount, setRentAmount] = useState("");
   const [securityDeposit, setSecurityDeposit] = useState("");
   const [billingDay, setBillingDay] = useState("1");
@@ -100,19 +116,49 @@ export default function NewLeasePage() {
   const selectedUnit = availableUnits.find(
     (item) => item.id === selectedUnitId,
   );
-  const resolvedRentAmount =
-    rentAmount ||
-    (selectedUnit ? String(toFiniteNumber(selectedUnit.monthlyRent)) : "");
-  const resolvedSecurityDeposit =
-    securityDeposit ||
-    (selectedUnit ? String(toFiniteNumber(selectedUnit.monthlyRent)) : "");
+  const isSlotted = selectedUnit?.occupancyMode === "SLOTTED";
+  // Only beds with no live lease can be leased; the database enforces this too,
+  // but offering a taken bed would just produce a 409.
+  const freeSlots = useMemo(
+    () =>
+      (selectedUnit?.slots ?? []).filter(
+        (slot) => slot.status === "AVAILABLE" && !slot.currentLease,
+      ),
+    [selectedUnit],
+  );
+  const selectedSlotId = freeSlots.some((slot) => slot.id === unitSlotId)
+    ? unitSlotId
+    : (freeSlots[0]?.id ?? "");
+  const selectedSlot = freeSlots.find((slot) => slot.id === selectedSlotId);
+  // The bed's own rate wins over the room's: a Dorm A bed at 3,300 in a room
+  // priced 3,500 must not open the lease at 3,500.
+  const defaultRent = selectedUnit
+    ? String(
+        toFiniteNumber(selectedSlot?.monthlyRent ?? selectedUnit.monthlyRent),
+      )
+    : "";
+  const resolvedRentAmount = rentAmount || defaultRent;
+  const resolvedSecurityDeposit = securityDeposit || defaultRent;
 
   function onUnitChange(nextUnitId: string) {
     setUnitId(nextUnitId);
+    setUnitSlotId("");
     const unit = availableUnits.find((item) => item.id === nextUnitId);
     if (!unit) return;
-    setRentAmount(String(toFiniteNumber(unit.monthlyRent)));
-    setSecurityDeposit(String(toFiniteNumber(unit.monthlyRent)));
+    const rent = toFiniteNumber(unit.monthlyRent);
+    setRentAmount(String(rent));
+    setSecurityDeposit(String(rent));
+  }
+
+  /** A bed may price above or below its room, so selecting one re-defaults rent. */
+  function onSlotChange(nextSlotId: string) {
+    setUnitSlotId(nextSlotId);
+    const slot = freeSlots.find((item) => item.id === nextSlotId);
+    const rent = toFiniteNumber(
+      slot?.monthlyRent ?? selectedUnit?.monthlyRent ?? 0,
+    );
+    setRentAmount(String(rent));
+    setSecurityDeposit(String(rent));
   }
 
   async function handleQuickAddTenant(event: FormEvent<HTMLFormElement>) {
@@ -176,12 +222,24 @@ export default function NewLeasePage() {
       toast.error("Security deposit must be a valid non-negative amount.");
       return;
     }
+    // 1–31: a shorter month clamps to its last day, so the 30th and 31st are
+    // valid. v2.1 capped this at 28 and banned month-end billing outright.
     if (
       !Number.isInteger(billingDayValue) ||
       billingDayValue < 1 ||
-      billingDayValue > 28
+      billingDayValue > 31
     ) {
-      toast.error("Billing day must be an integer between 1 and 28.");
+      toast.error("Billing day must be an integer between 1 and 31.");
+      return;
+    }
+    if (isSlotted && !selectedSlotId) {
+      toast.error(
+        "This unit is leased by the bed. Pick which bed slot this lease covers.",
+      );
+      return;
+    }
+    if (endDate && endDate < startDate) {
+      toast.error("The end date cannot fall before the start date.");
       return;
     }
     if (!Number.isInteger(advanceMonthsValue) || advanceMonthsValue < 0) {
@@ -197,7 +255,10 @@ export default function NewLeasePage() {
       const created = await createLease.mutateAsync({
         tenantId: selectedTenantId,
         unitId: selectedUnitId,
+        ...(isSlotted ? { unitSlotId: selectedSlotId } : {}),
         leaseType,
+        startDate,
+        ...(endDate ? { endDate } : {}),
         moveInDate,
         rentAmount: rentAmountValue,
         securityDeposit: securityDepositValue,
@@ -205,7 +266,9 @@ export default function NewLeasePage() {
         advanceMonths: advanceMonthsValue,
         gracePeriodDays: gracePeriodDaysValue,
       });
-      toast.success("Lease created");
+      // A new lease is a DRAFT: it reserves nothing and bills nothing until
+      // it is committed, which the detail page offers next.
+      toast.success(`Lease ${created.leaseNumber ?? ""} created as a draft`);
       router.push(`/${pgId}/leases/${created.id}`);
     } catch (error) {
       toast.error(getErrorMessage(error));
@@ -429,10 +492,53 @@ export default function NewLeasePage() {
                         ? `${unit.property.propertyName} - `
                         : ""}
                       {unit.unitName}
+                      {unit.occupancyMode === "SLOTTED"
+                        ? ` (by the bed · ${unit.capacity ?? 0} beds)`
+                        : ""}
                     </option>
                   ))}
                 </select>
               </div>
+
+              {isSlotted && (
+                <div className="space-y-2">
+                  <label
+                    htmlFor="unitSlotId"
+                    className="text-sm font-medium text-slate-700"
+                  >
+                    Bed Slot
+                  </label>
+                  {freeSlots.length === 0 ? (
+                    <p className="rounded-md border border-warning-200 bg-warning-50 px-3 py-2 text-sm text-slate-700">
+                      Every bed in this unit is taken. Free one up, or add
+                      another bed from the unit page.
+                    </p>
+                  ) : (
+                    <>
+                      <select
+                        id="unitSlotId"
+                        value={selectedSlotId}
+                        onChange={(event) => onSlotChange(event.target.value)}
+                        className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm"
+                        required
+                      >
+                        {freeSlots.map((slot) => (
+                          <option key={slot.id} value={slot.id}>
+                            {slot.slotLabel}
+                            {slot.monthlyRent != null
+                              ? ` — ${formatPeso(slot.monthlyRent)}`
+                              : ""}
+                          </option>
+                        ))}
+                      </select>
+                      <p className="text-xs text-slate-500">
+                        This unit is leased by the bed, so the lease covers one
+                        slot rather than the whole room.
+                      </p>
+                    </>
+                  )}
+                </div>
+              )}
 
               <div className="space-y-2">
                 <label
@@ -460,6 +566,50 @@ export default function NewLeasePage() {
 
               <div className="space-y-2">
                 <label
+                  htmlFor="startDate"
+                  className="text-sm font-medium text-slate-700"
+                >
+                  Start Date
+                </label>
+                <Input
+                  id="startDate"
+                  type="date"
+                  value={startDate}
+                  onChange={(event) => {
+                    setStartDate(event.target.value);
+                    // Move-in usually equals the start; keep them together
+                    // until someone deliberately separates them.
+                    if (moveInDate < event.target.value) {
+                      setMoveInDate(event.target.value);
+                    }
+                  }}
+                  required
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label
+                  htmlFor="endDate"
+                  className="text-sm font-medium text-slate-700"
+                >
+                  End Date
+                </label>
+                <Input
+                  id="endDate"
+                  type="date"
+                  min={startDate}
+                  value={endDate}
+                  onChange={(event) => setEndDate(event.target.value)}
+                />
+                <p className="text-xs text-slate-500">
+                  Leave blank for an open-ended lease. A lease with no end date
+                  never expires on its own and keeps billing until you
+                  terminate it.
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <label
                   htmlFor="moveInDate"
                   className="text-sm font-medium text-slate-700"
                 >
@@ -472,6 +622,9 @@ export default function NewLeasePage() {
                   onChange={(event) => setMoveInDate(event.target.value)}
                   required
                 />
+                <p className="text-xs text-slate-500">
+                  Rent is prorated from this day, and the lease activates on it.
+                </p>
               </div>
 
               <div className="space-y-2">
@@ -515,13 +668,13 @@ export default function NewLeasePage() {
                   htmlFor="billingDay"
                   className="text-sm font-medium text-slate-700"
                 >
-                  Billing Day (1-28)
+                  Billing Day (1–31)
                 </label>
                 <Input
                   id="billingDay"
                   type="number"
                   min={1}
-                  max={28}
+                  max={31}
                   step={1}
                   value={billingDay}
                   onChange={(event) => setBillingDay(event.target.value)}

@@ -10,7 +10,7 @@ import {
 } from "recharts";
 import type { AdminSubscription } from "@/types/domain.types";
 
-const COLORS = ["#1e3a5f", "#7c3aed", "#10b981", "#f59e0b", "#ef4444"];
+const COLORS = ["#146059", "#397c91", "#16734c", "#d99a24", "#ca0321"];
 
 export function PlanBreakdownChart({
   subscriptions,

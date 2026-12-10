@@ -41,13 +41,22 @@ export function useUpdateAddon() {
   });
 }
 
-export function useDeleteAddon() {
+/**
+ * Retires or restores a catalog entry.
+ *
+ * There is no delete, by design: a UnitAddon assignment and every past invoice
+ * line point at the catalog row that produced them, so removing it would either
+ * fail on the foreign key or strand the history. Retiring hides it from pickers
+ * and leaves the record intact.
+ */
+export function useSetAddonActive() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => adminApi.deleteAddon(id),
-    onSuccess: () => {
+    mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
+      adminApi.updateAddon(id, { isActive }),
+    onSuccess: (_data, { isActive }) => {
       qc.invalidateQueries({ queryKey: adminAddonKeys.all });
-      toast.success("Add-on deleted successfully");
+      toast.success(isActive ? "Add-on restored" : "Add-on retired");
     },
     onError: (err: Error) => toast.error(err.message),
   });

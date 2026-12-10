@@ -12,7 +12,14 @@ export default async function LoginPage() {
     | { role?: string; userType?: string }
     | undefined;
 
-  if (session?.user) {
+  // A session whose refresh has failed still carries a user, but every API
+  // call it makes is a 401. Bouncing it away from the login form is what left
+  // an expired session with no way back in — the middleware already treats an
+  // errored token as unauthenticated, and this must agree with it.
+  const expired =
+    (session as { error?: string } | null)?.error === "RefreshAccessTokenError";
+
+  if (session?.user && !expired) {
     if (user?.role === "ADMIN" && user?.userType === "SYSTEM_ADMIN")
       redirect("/dashboard");
     if (user?.userType === "TENANT") redirect("/portal");

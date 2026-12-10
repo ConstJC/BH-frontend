@@ -5,8 +5,10 @@ import type {
   AdminSubscription,
   AdminSubscriptionPlan,
   AdminUser,
+  AdminUserDetails,
   AuditLogEntry,
   PaginatedResponse,
+  UserRole,
   UserType,
   AddonCatalog,
   DashboardStats,
@@ -87,8 +89,10 @@ export const adminApi = {
 
   getPropertyGroupDetails: (id: string) =>
     apiClient
-      .get<AdminPropertyGroupDetail>(`/admin/property-groups/${id}/details`)
-      .then((r) => r.data),
+      .get<{
+        data: AdminPropertyGroupDetail;
+      }>(`/admin/property-groups/${id}/details`)
+      .then((r) => r.data.data),
 
   createPropertyGroup: (data: CreateAdminPropertyGroupDto) =>
     apiClient.post("/admin/property-groups", data).then((r) => r.data.data),
@@ -155,8 +159,26 @@ export const adminApi = {
   createUser: (data: CreateAdminUserDto) =>
     apiClient.post("/admin/users", data).then((r) => r.data.data),
 
-  updateUser: (id: string, data: { isActive?: boolean; userType?: UserType }) =>
-    apiClient.patch(`/admin/users/${id}`, data).then((r) => r.data),
+  updateUser: (
+    id: string,
+    data: {
+      isActive?: boolean;
+      userType?: UserType;
+      role?: UserRole;
+      firstName?: string;
+      lastName?: string;
+      phone?: string;
+      email?: string;
+    },
+  ) => apiClient.patch(`/admin/users/${id}`, data).then((r) => r.data),
+
+  getUserDetails: (id: string) =>
+    apiClient
+      .get(`/admin/users/${id}/details`)
+      .then((r) => (r.data.data ?? r.data) as AdminUserDetails),
+
+  resendUserInvite: (id: string) =>
+    apiClient.post(`/admin/users/${id}/resend-invite`).then((r) => r.data),
 
   // Feature 5 — Audit log
   getAuditLog: (filters: AuditFilters) =>
@@ -175,10 +197,10 @@ export const adminApi = {
   createAddon: (body: AddonDto) =>
     apiClient.post("/admin/addon-catalog", body).then((r) => r.data.data),
 
-  updateAddon: (id: string, body: Partial<AddonDto>) =>
+  // `isActive` is not part of the create form, but it is how an entry is
+  // retired and restored — there is no delete endpoint, by design.
+  updateAddon: (id: string, body: Partial<AddonDto> & { isActive?: boolean }) =>
     apiClient
       .patch(`/admin/addon-catalog/${id}`, body)
       .then((r) => r.data.data),
-
-  deleteAddon: (id: string) => apiClient.delete(`/admin/addon-catalog/${id}`),
 };

@@ -105,14 +105,18 @@ export function CreateUserSheet({ open, onClose }: CreateUserSheetProps) {
             <Label htmlFor="firstName">First name</Label>
             <Input id="firstName" {...register("firstName")} />
             {errors.firstName && (
-              <p className="text-xs text-danger-600">{errors.firstName.message}</p>
+              <p className="text-xs text-danger-600">
+                {errors.firstName.message}
+              </p>
             )}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="lastName">Last name</Label>
             <Input id="lastName" {...register("lastName")} />
             {errors.lastName && (
-              <p className="text-xs text-danger-600">{errors.lastName.message}</p>
+              <p className="text-xs text-danger-600">
+                {errors.lastName.message}
+              </p>
             )}
           </div>
         </div>
@@ -213,7 +217,9 @@ export function CreateUserSheet({ open, onClose }: CreateUserSheetProps) {
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="propertyGroup.currencyCode">Currency Code</Label>
+                <Label htmlFor="propertyGroup.currencyCode">
+                  Currency Code
+                </Label>
                 <Input
                   id="propertyGroup.currencyCode"
                   {...register("propertyGroup.currencyCode")}

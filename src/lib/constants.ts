@@ -27,6 +27,7 @@ export const API_ENDPOINTS = {
     VERIFY_EMAIL: "/auth/verify-email",
     FORGOT_PASSWORD: "/auth/forgot-password",
     RESET_PASSWORD: "/auth/reset-password",
+    CHANGE_PASSWORD: "/auth/change-password",
   },
   PROPERTY_GROUPS: "/property-groups",
   tenants: (pgId: string) => `/property-groups/${pgId}/tenants`,

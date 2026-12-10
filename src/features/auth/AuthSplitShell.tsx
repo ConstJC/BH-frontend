@@ -35,7 +35,7 @@ export function AuthSplitShell({
                 <Building2 className="h-5 w-5" />
               </span>
               <span className="text-3xl font-semibold tracking-tight">
-                RentHub
+                BHouse
               </span>
             </Link>
 
@@ -75,7 +75,7 @@ export function AuthSplitShell({
             </div>
 
             <p className="text-sm text-blue-100/60">
-              © 2026 RentHub SaaS Platform. All rights reserved.
+              © 2026 BHouse SaaS Platform. All rights reserved.
             </p>
           </div>
         </aside>
@@ -91,7 +91,7 @@ export function AuthSplitShell({
                   <Building2 className="h-4 w-4" />
                 </span>
                 <span className="text-xl font-semibold text-slate-900">
-                  RentHub
+                  BHouse
                 </span>
               </Link>
 

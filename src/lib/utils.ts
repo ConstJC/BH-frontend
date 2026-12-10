@@ -87,3 +87,15 @@ export function toDateOrNull(value: unknown): Date | null {
   const d = new Date(value as string | number | Date);
   return Number.isNaN(d.getTime()) ? null : d;
 }
+
+/**
+ * Today as `YYYY-MM-DD`, in the viewer's own timezone.
+ *
+ * `toISOString().slice(0, 10)` returns the UTC date, which for anyone east of
+ * UTC — Manila is UTC+8 — is yesterday for the first eight hours of every day.
+ * A lease dated one day early prorates one day of rent that was never owed.
+ */
+export function todayLocalISO(date = new Date()): string {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}

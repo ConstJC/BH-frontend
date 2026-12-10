@@ -225,7 +225,7 @@ export function Sidebar({
 
       <aside
         className={cn(
-          "fixed left-0 top-0 z-40 h-screen border-r border-primary-900 bg-primary-800 text-primary-50 transition-[width,transform] duration-300 ease-out",
+          "fixed left-0 top-0 z-40 h-screen border-r border-primary-950 bg-primary-900 text-primary-50 transition-[width,transform] duration-300 ease-out",
           "w-64",
           open
             ? "translate-x-0 lg:w-64"
@@ -240,12 +240,12 @@ export function Sidebar({
             )}
           >
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-600 text-white shadow-lg shadow-primary-900/40">
-              <span className="text-base font-semibold">RH</span>
+              <span className="text-base font-semibold">BH</span>
             </div>
             {open && (
               <div>
                 <p className="text-sm font-extrabold tracking-tight text-white">
-                  RentHub
+                  BHouse
                 </p>
                 <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-primary-100/80">
                   {isAdmin ? "System Admin" : "Landlord Portal"}
@@ -279,8 +279,8 @@ export function Sidebar({
                         "flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
                         open ? "justify-start" : "justify-center",
                         parentActive
-                          ? "bg-primary-600 text-white shadow-sm shadow-primary-950/40"
-                          : "text-primary-100 hover:bg-primary-700 hover:text-white",
+                          ? "bg-primary-200 text-primary-900 shadow-sm"
+                          : "text-primary-100 hover:bg-primary-800 hover:text-white",
                       )}
                     >
                       <Icon className="h-4 w-4" aria-hidden />
@@ -318,8 +318,8 @@ export function Sidebar({
                               className={cn(
                                 "block rounded-md px-2 py-1.5 text-sm transition-colors",
                                 childActive
-                                  ? "bg-primary-700 text-white"
-                                  : "text-primary-100 hover:bg-primary-700 hover:text-white",
+                                  ? "bg-primary-200 text-primary-900"
+                                  : "text-primary-100 hover:bg-primary-800 hover:text-white",
                               )}
                             >
                               {child.label}
@@ -349,8 +349,8 @@ export function Sidebar({
                     "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
                     open ? "justify-start" : "justify-center",
                     isActive
-                      ? "bg-primary-600 text-white shadow-sm shadow-primary-950/40"
-                      : "text-primary-100 hover:bg-primary-700 hover:text-white",
+                      ? "bg-primary-200 text-primary-900 shadow-sm"
+                      : "text-primary-100 hover:bg-primary-800 hover:text-white",
                   )}
                 >
                   <Icon className="h-4 w-4" aria-hidden />

@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { adminApi, type UserFilters } from "@/lib/api/admin.api";
-import type { UserType } from "@/types/domain.types";
+import type { UserRole, UserType } from "@/types/domain.types";
 import type { CreateAdminUserDto } from "@/lib/validations/admin.schema";
 
 export const adminUserKeys = {
   all: () => ["adminUsers"] as const,
   list: (f: UserFilters) => ["adminUsers", "list", f] as const,
+  details: (id: string) => ["adminUsers", "details", id] as const,
 };
 
 export function useAdminUsers(filters: UserFilters) {
@@ -15,6 +16,15 @@ export function useAdminUsers(filters: UserFilters) {
     queryFn: () => adminApi.getUsers(filters),
     staleTime: 30_000,
     placeholderData: (prev) => prev,
+  });
+}
+
+export function useAdminUserDetails(id?: string, enabled = true) {
+  return useQuery({
+    queryKey: adminUserKeys.details(id ?? ""),
+    queryFn: () => adminApi.getUserDetails(id as string),
+    enabled: Boolean(id) && enabled,
+    staleTime: 30_000,
   });
 }
 
@@ -55,6 +65,46 @@ export function useCreateAdminUser() {
       }
       toast.success("User created successfully");
     },
-    onError: (err: Error) => toast.error(err.message || "Failed to create user"),
+    onError: (err: Error) =>
+      toast.error(err.message || "Failed to create user"),
+  });
+}
+
+export function useUpdateAdminUser() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      data,
+    }: {
+      id: string;
+      data: {
+        firstName?: string;
+        lastName?: string;
+        phone?: string;
+        email?: string;
+        role?: UserRole;
+        userType?: UserType;
+      };
+    }) => adminApi.updateUser(id, data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: adminUserKeys.all() });
+      toast.success("User updated");
+    },
+    onError: (err: Error) =>
+      toast.error(err.message || "Failed to update user"),
+  });
+}
+
+export function useResendUserInvite() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => adminApi.resendUserInvite(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: adminUserKeys.all() });
+      toast.success("Invitation email sent");
+    },
+    onError: (err: Error) =>
+      toast.error(err.message || "Failed to resend invitation"),
   });
 }

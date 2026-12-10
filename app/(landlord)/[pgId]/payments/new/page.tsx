@@ -9,7 +9,7 @@ import {
   useInvoices,
   useRecordPayment,
 } from "@/features/landlord/hooks/usePayments";
-import { formatDate, formatPeriod, formatPeso } from "@/lib/utils";
+import { formatDate, formatPeriod, formatPeso, todayLocalISO } from "@/lib/utils";
 import type { PaymentMethod } from "@/types/domain.types";
 
 const METHODS: PaymentMethod[] = [
@@ -54,7 +54,7 @@ export default function RecordPaymentPage() {
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState<PaymentMethod>("CASH");
   const [receivedAt, setReceivedAt] = useState(
-    new Date().toISOString().slice(0, 10),
+    todayLocalISO(),
   );
   const [reference, setReference] = useState("");
   const [targetInvoiceId, setTargetInvoiceId] = useState(presetInvoiceId);

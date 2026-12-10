@@ -3,6 +3,7 @@ export const landlordKeys = {
 
   // Overview stats
   overview: (pgId: string) => ["landlord", "overview", pgId] as const,
+  addons: (pgId: string) => ["landlord", "addons", pgId] as const,
   subscription: (pgId: string) => ["landlord", "subscription", pgId] as const,
 
   // Members — org role, used to gate who can edit what

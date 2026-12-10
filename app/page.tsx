@@ -7,10 +7,22 @@ import type { UserType, PropertyGroupSummary } from "@/types/domain.types";
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "";
 const baseUrl = apiUrl.replace(/\/$/, "");
 
+/**
+ * "No organization" and "we could not ask" are different answers.
+ *
+ * Collapsing them told a landlord with an expired token that their account had
+ * no property group — and since the login page bounced an authenticated
+ * session straight back here, there was no way out of that screen.
+ */
+type PropertyGroupLookup =
+  | { status: "ok"; pgId: string }
+  | { status: "unauthenticated" }
+  | { status: "none" };
+
 async function getDefaultPropertyGroupId(
   accessToken: string | undefined,
-): Promise<string | null> {
-  if (!accessToken || !baseUrl) return null;
+): Promise<PropertyGroupLookup> {
+  if (!accessToken || !baseUrl) return { status: "unauthenticated" };
   try {
     const res = await fetch(`${baseUrl}/property-groups`, {
       headers: {
@@ -18,13 +30,19 @@ async function getDefaultPropertyGroupId(
       },
       cache: "no-store",
     });
-    if (!res.ok) return null;
+    if (res.status === 401 || res.status === 403) {
+      return { status: "unauthenticated" };
+    }
+    if (!res.ok) return { status: "none" };
     const json = await res.json();
     const groups = (json.data ?? json) as PropertyGroupSummary[];
-    if (!Array.isArray(groups) || groups.length === 0) return null;
-    return groups[0].id;
+    if (!Array.isArray(groups) || groups.length === 0) {
+      return { status: "none" };
+    }
+    return { status: "ok", pgId: groups[0].id };
   } catch {
-    return null;
+    // A network failure is not evidence that the account has no organization.
+    return { status: "unauthenticated" };
   }
 }
 
@@ -39,7 +57,7 @@ export default async function Home() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-100">
         <div className="mx-4 max-w-md rounded-lg bg-white p-8 shadow">
-          <h1 className="text-2xl font-semibold text-slate-900">RentHub</h1>
+          <h1 className="text-2xl font-semibold text-slate-900">BHouse</h1>
           <p className="mt-2 text-slate-600">
             Sign in to manage your properties, tenants, and payments.
           </p>
@@ -75,12 +93,18 @@ export default async function Home() {
   }
 
   if (role === "USER" && userType === "LANDLORD") {
-    const pgId = await getDefaultPropertyGroupId(accessToken);
-    if (pgId) {
-      redirect(`/${pgId}/overview`);
+    const lookup = await getDefaultPropertyGroupId(accessToken);
+    if (lookup.status === "ok") {
+      redirect(`/${lookup.pgId}/overview`);
     }
 
-    // No property group found – show simple message for now
+    if (lookup.status === "unauthenticated") {
+      // Sign out on the way, or the login page has a live session cookie to
+      // bounce off and the user is back here in a loop.
+      redirect("/api/auth/signout?callbackUrl=/login");
+    }
+
+    // Genuinely no property group.
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-100">
         <div className="mx-4 max-w-md rounded-lg bg-white p-8 text-center shadow">

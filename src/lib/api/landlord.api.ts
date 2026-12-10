@@ -14,6 +14,15 @@ import type {
   CreateLeaseDto,
   RecordPaymentDto,
   TerminateLeaseDto,
+  AddonCatalogEntry,
+  AddonBillingType,
+  CreateAddonDto,
+  CommitLeaseDto,
+  ActivateLeaseDto,
+  CancelLeaseDto,
+  CloseLeaseDto,
+  RenewLeaseDto,
+  AddRentScheduleDto,
   Invoice,
   InvoiceListMeta,
   InvoiceStatus,
@@ -129,7 +138,9 @@ export async function getUnits(
 }
 
 export async function getUnit(pgId: string, unitId: string): Promise<Unit> {
-  const { data } = await apiClient.get(`/property-groups/${pgId}/units/${unitId}`);
+  const { data } = await apiClient.get(
+    `/property-groups/${pgId}/units/${unitId}`,
+  );
   return unwrap<Unit>(data);
 }
 
@@ -150,7 +161,10 @@ export async function updateUnit(
   unitId: string,
   dto: Partial<CreateUnitDto>,
 ): Promise<Unit> {
-  const { data } = await apiClient.patch(`/property-groups/${pgId}/units/${unitId}`, dto);
+  const { data } = await apiClient.patch(
+    `/property-groups/${pgId}/units/${unitId}`,
+    dto,
+  );
   return unwrap<Unit>(data);
 }
 
@@ -214,7 +228,9 @@ export async function getLeases(pgId: string): Promise<Lease[]> {
 }
 
 export async function getLease(pgId: string, leaseId: string): Promise<Lease> {
-  const { data } = await apiClient.get(`/property-groups/${pgId}/leases/${leaseId}`);
+  const { data } = await apiClient.get(
+    `/property-groups/${pgId}/leases/${leaseId}`,
+  );
   return unwrap<Lease>(data);
 }
 
@@ -231,7 +247,91 @@ export async function updateLease(
   leaseId: string,
   dto: Partial<CreateLeaseDto>,
 ): Promise<Lease> {
-  const { data } = await apiClient.patch(`/property-groups/${pgId}/leases/${leaseId}`, dto);
+  const { data } = await apiClient.patch(
+    `/property-groups/${pgId}/leases/${leaseId}`,
+    dto,
+  );
+  return unwrap<Lease>(data);
+}
+
+/**
+ * Signs a DRAFT: DRAFT -> PENDING_MOVE_IN.
+ *
+ * This is the point the lease starts holding its unit or bed exclusively, and
+ * it issues the deposit-and-advance invoice. Several drafts may target the
+ * same bed; only one may be committed.
+ */
+export async function commitLease(
+  pgId: string,
+  leaseId: string,
+  dto: CommitLeaseDto = {},
+): Promise<Lease> {
+  const { data } = await apiClient.post(
+    `/property-groups/${pgId}/leases/${leaseId}/commit`,
+    dto,
+  );
+  return unwrap<Lease>(data);
+}
+
+/**
+ * Moves the tenant in: PENDING_MOVE_IN -> ACTIVE.
+ *
+ * Seeds the rent schedule and prorates the first invoice from the move-in day.
+ * The worker does this on moveInDate; this is the manual override.
+ */
+export async function activateLease(
+  pgId: string,
+  leaseId: string,
+  dto: ActivateLeaseDto = {},
+): Promise<Lease> {
+  const { data } = await apiClient.post(
+    `/property-groups/${pgId}/leases/${leaseId}/activate`,
+    dto,
+  );
+  return unwrap<Lease>(data);
+}
+
+/** Abandons a lease that never started: DRAFT or PENDING_MOVE_IN -> CANCELLED. */
+export async function cancelLease(
+  pgId: string,
+  leaseId: string,
+  dto: CancelLeaseDto,
+): Promise<Lease> {
+  const { data } = await apiClient.post(
+    `/property-groups/${pgId}/leases/${leaseId}/cancel`,
+    dto,
+  );
+  return unwrap<Lease>(data);
+}
+
+/** Creates the follow-on lease. The old one keeps its own history. */
+export async function renewLease(
+  pgId: string,
+  leaseId: string,
+  dto: RenewLeaseDto,
+): Promise<Lease> {
+  const { data } = await apiClient.post(
+    `/property-groups/${pgId}/leases/${leaseId}/renew`,
+    dto,
+  );
+  return unwrap<Lease>(data);
+}
+
+/**
+ * Schedules a rent change from a date forward.
+ *
+ * Rent is never edited in place — the schedule is what lets an invoice for a
+ * past period keep the rate that applied then.
+ */
+export async function addRentSchedule(
+  pgId: string,
+  leaseId: string,
+  dto: AddRentScheduleDto,
+): Promise<Lease> {
+  const { data } = await apiClient.post(
+    `/property-groups/${pgId}/leases/${leaseId}/rent-schedule`,
+    dto,
+  );
   return unwrap<Lease>(data);
 }
 
@@ -245,10 +345,11 @@ export async function updateLease(
 export async function closeLease(
   pgId: string,
   leaseId: string,
+  dto: CloseLeaseDto = {},
 ): Promise<Lease> {
   const { data } = await apiClient.post(
     `/property-groups/${pgId}/leases/${leaseId}/close`,
-    {},
+    dto,
   );
   return unwrap<Lease>(data);
 }
@@ -266,6 +367,49 @@ export async function terminateLease(
   return unwrap<Lease>(data);
 }
 
+/**
+ * The add-on catalog this organization can charge from.
+ *
+ * Returns the platform-wide entries — Electricity, Water, WiFi — alongside the
+ * organization's own, each row flagged with `isPlatform`. Only the org's own
+ * are editable.
+ */
+export async function getAddonCatalog(
+  pgId: string,
+  filters?: { category?: string; billingType?: AddonBillingType },
+): Promise<AddonCatalogEntry[]> {
+  const { data } = await apiClient.get(
+    `/property-groups/${pgId}/addon-catalog`,
+    { params: { limit: 100, ...filters } },
+  );
+  return unwrapList<AddonCatalogEntry>(data);
+}
+
+/** Creates an add-on owned by this organization. */
+export async function createAddon(
+  pgId: string,
+  dto: CreateAddonDto,
+): Promise<AddonCatalogEntry> {
+  const { data } = await apiClient.post(
+    `/property-groups/${pgId}/addon-catalog`,
+    dto,
+  );
+  return unwrap<AddonCatalogEntry>(data);
+}
+
+/** Updates one. A platform entry is a 403 — only a system admin owns those. */
+export async function updateAddon(
+  pgId: string,
+  catalogId: string,
+  dto: Partial<CreateAddonDto> & { isActive?: boolean },
+): Promise<AddonCatalogEntry> {
+  const { data } = await apiClient.patch(
+    `/property-groups/${pgId}/addon-catalog/${catalogId}`,
+    dto,
+  );
+  return unwrap<AddonCatalogEntry>(data);
+}
+
 export async function getPayments(pgId: string): Promise<Payment[]> {
   const { data } = await apiClient.get(`/property-groups/${pgId}/payments`);
   return unwrapList<Payment>(data);
@@ -275,7 +419,9 @@ export async function getPayment(
   pgId: string,
   paymentId: string,
 ): Promise<Payment> {
-  const { data } = await apiClient.get(`/property-groups/${pgId}/payments/${paymentId}`);
+  const { data } = await apiClient.get(
+    `/property-groups/${pgId}/payments/${paymentId}`,
+  );
   return unwrap<Payment>(data);
 }
 
@@ -395,6 +541,14 @@ export const landlordApi = {
   recordPayment,
   confirmPayment,
   rejectPayment,
+  getAddonCatalog,
+  createAddon,
+  updateAddon,
+  commitLease,
+  activateLease,
+  cancelLease,
+  renewLease,
+  addRentSchedule,
   closeLease,
   terminateLease,
   getInvoices,

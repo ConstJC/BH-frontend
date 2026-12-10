@@ -37,6 +37,8 @@ export type UnitType =
   | "OTHER";
 export type UnitStatus =
   | "AVAILABLE"
+  | "RESERVED"
+  | "PARTIALLY_OCCUPIED"
   | "OCCUPIED"
   | "MAINTENANCE"
   | "NOT_AVAILABLE";
@@ -103,6 +105,8 @@ export type TerminationReason =
   | "ABANDONMENT";
 
 export type OccupancyMode = "WHOLE" | "SLOTTED";
+
+export type SlotStatus = "AVAILABLE" | "RESERVED" | "OCCUPIED" | "MAINTENANCE";
 
 export type SubscriptionStatus =
   | "TRIALING"
@@ -235,7 +239,50 @@ export interface AdminUser {
   phone: string | null;
   createdAt: string;
   lastLoginAt: string | null;
+  inviteStatus: "PENDING" | "EXPIRED" | null;
+  inviteExpiresAt: string | null;
   _count: { propertyGroups: number };
+}
+
+export interface AdminUserGroupAccess {
+  id: string;
+  pgCode: string;
+  groupName: string;
+  status: "ACTIVE" | "SUSPENDED";
+  isOwner: boolean;
+  orgRole: { code: string; name: string } | null;
+  joinedAt: string | null;
+  plan: {
+    name: string;
+    status: string;
+    currentPeriodEnd: string | null;
+  } | null;
+  menus: { code: string; label: string }[];
+  permissions: {
+    code: string;
+    moduleCode: string;
+    action: string;
+    description: string | null;
+  }[];
+}
+
+export interface AdminUserDetails {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: UserRole;
+  userType: UserType;
+  phone: string | null;
+  isActive: boolean;
+  isEmailVerified: boolean;
+  failedLoginAttempts: number;
+  lockedUntil: string | null;
+  createdAt: string;
+  updatedAt: string;
+  inviteStatus: "PENDING" | "EXPIRED" | null;
+  inviteExpiresAt: string | null;
+  propertyGroups: AdminUserGroupAccess[];
 }
 
 export interface AuditLogEntry {
@@ -261,6 +308,40 @@ export interface AddonCatalog {
   isActive: boolean;
   propertyGroupId: string | null;
   createdAt: string;
+}
+
+/**
+ * A row of the add-on catalog as an organization sees it.
+ *
+ * `isPlatform` is the whole point of the read: a platform entry is visible to
+ * every organization and editable by none of them.
+ */
+export interface AddonCatalogEntry {
+  id: string;
+  propertyGroupId: string | null;
+  isPlatform: boolean;
+  name: string;
+  category: string;
+  billingType: AddonBillingType;
+  billingFrequency?: AddonFrequency | null;
+  /** METERED only — kWh, cubic_meter, kg, load. */
+  unitOfMeasure: string | null;
+  /** A rate per unit for METERED, otherwise the amount. Four decimal places. */
+  defaultRate: number | null;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export type AddonFrequency = "MONTHLY" | "QUARTERLY" | "ANNUAL" | "ONE_TIME";
+
+export interface CreateAddonDto {
+  name: string;
+  category: string;
+  billingType: AddonBillingType;
+  billingFrequency?: AddonFrequency;
+  unitOfMeasure?: string;
+  defaultRate?: number;
+  isActive?: boolean;
 }
 
 export interface DashboardStats {
@@ -358,15 +439,43 @@ export interface Property {
   };
 }
 
+/** A bed within a SLOTTED unit — the level a boarding house actually leases. */
+export interface UnitSlot {
+  id: string;
+  unitId: string;
+  slotLabel: string;
+  /** Null inherits the unit's rent, so a window bed can price above a corner bed. */
+  monthlyRent?: number | null;
+  status: SlotStatus;
+  isListedPublicly: boolean;
+  /** The live lease holding this bed, if any. */
+  currentLease?: {
+    id: string;
+    leaseNumber?: string;
+    status: LeaseStatus;
+    startDate?: string;
+    endDate?: string | null;
+    tenant: { id: string; firstName: string; lastName: string };
+  } | null;
+}
+
 export interface Unit {
   id: string;
   propertyId: string;
+  propertyGroupId?: string;
   unitType: UnitType;
   unitName: string;
   monthlyRent: number;
   floorNumber?: number;
   maxOccupants?: number;
+  /** WHOLE = one lease for the unit. SLOTTED = every lease carries a bed. */
+  occupancyMode?: OccupancyMode;
+  /** Number of beds when SLOTTED; kept equal to the count of live slots. */
+  capacity?: number;
+  /** Derived from the slots for a SLOTTED unit — never set by hand. */
   status: UnitStatus;
+  slots?: UnitSlot[];
+  isListedPublicly?: boolean;
   isFeatured: boolean;
   metadata?: Record<string, unknown>;
   createdAt: string;
@@ -437,8 +546,14 @@ export interface Lease {
   terminationReason?: TerminationReason | null;
   terminatedAt?: string | null;
   renewedFromLeaseId?: string | null;
-  /** Transitions legal from the current state, for the UI to offer. */
-  availableTransitions?: string[];
+  /** Every transition legal from the current state, worker-driven included. */
+  availableTransitions?: LeaseTransition[] | string[];
+  /**
+   * The subset an operator can actually trigger — what the UI builds buttons
+   * from. `expire` is legal out of ACTIVE but has no endpoint: the worker
+   * performs it when endDate passes.
+   */
+  operatorTransitions?: LeaseTransition[];
   createdAt: string;
   updatedAt: string;
   unitSlot?: { id: string; slotLabel: string } | null;
@@ -452,18 +567,59 @@ export interface Lease {
   unit: {
     id: string;
     unitName: string;
+    occupancyMode?: OccupancyMode;
+    capacity?: number;
+    status?: UnitStatus;
     property: {
       id: string;
       propertyName: string;
     };
   };
-  payments?: Array<{
+  /**
+   * Rent over time, newest first. Rent is never edited in place, so an invoice
+   * for a past period keeps the rate that applied then.
+   */
+  rentSchedule?: RentScheduleEntry[];
+  /** The bills. Payments are receipts and live on their own resource. */
+  invoices?: Invoice[];
+  depositLedger?: DepositLedgerEntry[];
+  /** Sum of the ledger. Must be zero before the lease can be closed. */
+  depositBalance?: number;
+  documents?: Array<{
     id: string;
-    status: string;
-    amountDue: number;
-    amountPaid: number;
-    dueDate: string;
+    documentType: string;
+    fileName: string;
+    fileUrl: string;
+    isTenantVisible: boolean;
+    createdAt: string;
   }>;
+  renewedFrom?: { id: string; leaseNumber?: string } | null;
+  renewedTo?: Array<{ id: string; leaseNumber?: string; status: LeaseStatus }>;
+}
+
+export interface RentScheduleEntry {
+  id: string;
+  rentAmount: number;
+  effectiveFrom: string;
+  effectiveUntil?: string | null;
+  reason?: string | null;
+}
+
+export type DepositLedgerEntryType =
+  | "COLLECTED"
+  | "APPLIED"
+  | "REFUNDED"
+  | "FORFEITED"
+  | "CARRIED_FORWARD"
+  | "ADJUSTED";
+
+export interface DepositLedgerEntry {
+  id: string;
+  entryType: DepositLedgerEntryType | string;
+  /** Signed: collections add, refunds and applications subtract. */
+  amount: number;
+  reason?: string | null;
+  createdAt: string;
 }
 
 /** A lease, as summarised on a payment or invoice row. */
@@ -613,15 +769,27 @@ export interface CreateTenantDto {
 export interface CreateLeaseDto {
   tenantId: string;
   unitId: string;
+  /** Required when the unit is SLOTTED, forbidden when it is WHOLE. */
+  unitSlotId?: string;
   leaseType: LeaseType;
+  /** Required by the API. Omitting it is a 400. */
+  startDate: string;
+  /** Drives the EXPIRED transition — without it a lease never ends. */
+  endDate?: string;
+  moveInDate?: string;
   billingDay?: number;
-  advanceMonths?: number;
+  billingCutoffDays?: number;
   gracePeriodDays?: number;
-  moveInDate: string;
-  moveOutDate?: string;
-  rentAmount: number;
-  securityDeposit: number;
+  prorationMethod?: ProrationMethod;
+  advanceMonths?: number;
+  rentAmount?: number;
+  securityDeposit?: number;
+  lateFeeType?: LateFeeType;
+  lateFeeValue?: number;
 }
+
+export type ProrationMethod = "DAILY" | "NONE";
+export type LateFeeType = "FLAT" | "PERCENT";
 
 export interface RecordPaymentDto {
   /** A payment attaches to the lease, then allocates to invoices. */
@@ -633,6 +801,47 @@ export interface RecordPaymentDto {
   proofUrl?: string;
   /** Omit to auto-allocate oldest-issued-invoice-first. */
   allocations?: { invoiceId: string; amount: number }[];
+}
+
+/** Every lease transition an operator can drive, per the v4 state machine. */
+export type LeaseTransition =
+  | "commit"
+  | "activate"
+  | "terminate"
+  | "cancel"
+  | "close";
+
+export interface CommitLeaseDto {
+  /** Defaults to now. */
+  committedAt?: string;
+  /** Due date for the deposit-and-advance invoice. */
+  dueDate?: string;
+}
+
+export interface ActivateLeaseDto {
+  /** Defaults to the lease's moveInDate. */
+  activatedOn?: string;
+}
+
+export interface CancelLeaseDto {
+  reason: string;
+}
+
+export interface CloseLeaseDto {
+  notes?: string;
+}
+
+export interface RenewLeaseDto {
+  startDate: string;
+  endDate?: string;
+  rentAmount?: number;
+  billingDay?: number;
+}
+
+export interface AddRentScheduleDto {
+  rentAmount: number;
+  effectiveFrom: string;
+  reason: string;
 }
 
 export interface TerminateLeaseDto {

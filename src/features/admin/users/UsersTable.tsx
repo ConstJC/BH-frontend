@@ -8,10 +8,14 @@ import { EmptyState } from "@/components/common/EmptyState";
 import { TableSkeleton } from "@/components/common/LoadingSkeleton";
 import { useDebounce } from "@/hooks/useDebounce";
 import { usePagination } from "@/hooks/usePagination";
-import { useAdminUsers } from "@/features/admin/hooks/useAdminUsers";
+import {
+  useAdminUsers,
+  useResendUserInvite,
+} from "@/features/admin/hooks/useAdminUsers";
 import { getUsersColumns } from "./UsersTableColumns";
 import type { AdminUser, UserType } from "@/types/domain.types";
 import { UserDetailSlideOver } from "./UserDetailSlideOver";
+import { EditUserSheet } from "./EditUserSheet";
 import { ToggleUserStatusDialog } from "./ToggleUserStatusDialog";
 import { Button } from "@/components/ui/button";
 import { RefreshCw } from "lucide-react";
@@ -45,6 +49,8 @@ export function UsersTable() {
 
   const [detailOpen, setDetailOpen] = useState(false);
   const [toggleOpen, setToggleOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const resendInvite = useResendUserInvite();
   const [selected, setSelected] = useState<AdminUser | null>(null);
 
   const rows = query.data?.data ?? [];
@@ -62,17 +68,22 @@ export function UsersTable() {
           setSelected(u);
           setDetailOpen(true);
         },
+        onEdit: (u) => {
+          setSelected(u);
+          setEditOpen(true);
+        },
+        onResendInvite: (u) => resendInvite.mutate(u.id),
         onToggleStatus: (u) => {
           setSelected(u);
           setToggleOpen(true);
         },
       }),
-    [currentUserId],
+    [currentUserId, resendInvite],
   );
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <input
           value={search}
           onChange={(e) => {
@@ -80,10 +91,10 @@ export function UsersTable() {
             pagination.reset();
           }}
           placeholder="Search email or name…"
-          className="w-full rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 sm:max-w-sm"
+          className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 sm:max-w-sm"
         />
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <select
             value={userType}
             onChange={(e) => {
@@ -157,6 +168,11 @@ export function UsersTable() {
         user={selected}
         open={detailOpen}
         onClose={() => setDetailOpen(false)}
+      />
+      <EditUserSheet
+        user={selected}
+        open={editOpen}
+        onClose={() => setEditOpen(false)}
       />
       <ToggleUserStatusDialog
         user={selected}

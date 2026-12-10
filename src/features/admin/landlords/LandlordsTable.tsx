@@ -63,7 +63,7 @@ export function LandlordsTable() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <input
           value={search}
           onChange={(e) => {
@@ -71,35 +71,37 @@ export function LandlordsTable() {
             pagination.reset();
           }}
           placeholder="Search organization or owner email…"
-          className="w-full rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 sm:max-w-sm"
+          className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 sm:max-w-sm"
         />
 
-        <select
-          value={status}
-          onChange={(e) => {
-            setStatus(e.target.value as typeof status);
-            pagination.reset();
-          }}
-          className="w-44 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800"
-        >
-          <option value="ALL">All</option>
-          <option value="ACTIVE">Active</option>
-          <option value="SUSPENDED">Suspended</option>
-        </select>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value as typeof status);
+              pagination.reset();
+            }}
+            className="w-44 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800"
+          >
+            <option value="ALL">All</option>
+            <option value="ACTIVE">Active</option>
+            <option value="SUSPENDED">Suspended</option>
+          </select>
 
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => {
-            void query.refetch();
-          }}
-          disabled={query.isFetching}
-        >
-          <RefreshCw
-            className={`mr-2 h-4 w-4 ${query.isFetching ? "animate-spin" : ""}`}
-          />
-          Refresh
-        </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              void query.refetch();
+            }}
+            disabled={query.isFetching}
+          >
+            <RefreshCw
+              className={`mr-2 h-4 w-4 ${query.isFetching ? "animate-spin" : ""}`}
+            />
+            Refresh
+          </Button>
+        </div>
       </div>
 
       {query.isLoading ? (

@@ -84,18 +84,18 @@ export function SubscriptionPlansTable() {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-slate-200 bg-white p-4">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto_auto] md:items-center">
-          <input
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              pagination.reset();
-            }}
-            placeholder="Search plan name..."
-            className="h-10 w-full rounded-md border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
-          />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <input
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            pagination.reset();
+          }}
+          placeholder="Search plan name..."
+          className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 sm:max-w-sm text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+        />
 
+        <div className="flex flex-wrap items-center gap-2">
           <label className="inline-flex items-center gap-2 text-sm text-slate-700">
             <input
               type="checkbox"

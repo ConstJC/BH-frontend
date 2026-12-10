@@ -23,7 +23,9 @@ export function RecentSignupsTable({ users }: { users: AdminUser[] }) {
       {
         header: "Email",
         accessorKey: "email",
-        cell: ({ row }) => <span className="text-slate-700">{row.original.email}</span>,
+        cell: ({ row }) => (
+          <span className="text-slate-700">{row.original.email}</span>
+        ),
       },
       {
         header: "Status",
@@ -39,7 +41,9 @@ export function RecentSignupsTable({ users }: { users: AdminUser[] }) {
         header: "Joined",
         accessorKey: "createdAt",
         cell: ({ row }) => (
-          <span className="text-slate-600">{formatDate(row.original.createdAt)}</span>
+          <span className="text-slate-600">
+            {formatDate(row.original.createdAt)}
+          </span>
         ),
       },
     ],

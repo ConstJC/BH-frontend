@@ -33,6 +33,17 @@ export interface ApiError {
 }
 
 export function normalizeApiError(err: unknown): ApiError {
+  // Already normalized: apiClient's interceptor rejects with an ApiError, and
+  // callers normalize again (getApiError). Without this, the second pass
+  // dropped the server's message and left a generic "An error occurred".
+  if (
+    err &&
+    typeof err === "object" &&
+    "statusCode" in err &&
+    typeof (err as ApiError).message === "string"
+  ) {
+    return err as ApiError;
+  }
   if (err && typeof err === "object" && "response" in err) {
     const ax = err as {
       response?: {

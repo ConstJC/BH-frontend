@@ -10,7 +10,7 @@ import { DataTable } from "@/components/tables/DataTable";
 import { DataTablePagination } from "@/components/tables/DataTablePagination";
 import { usePagination } from "@/hooks/usePagination";
 import { AddonFormSheet } from "./AddonFormSheet";
-import { DeleteAddonDialog } from "./DeleteAddonDialog";
+import { RetireAddonDialog } from "./RetireAddonDialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -43,7 +43,7 @@ export function AddonCatalogTable() {
   const { page, limit, setPage, setLimit, reset } = pagination;
 
   const [editTarget, setEditTarget] = useState<AddonCatalog | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<AddonCatalog | null>(null);
+  const [retireTarget, setRetireTarget] = useState<AddonCatalog | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [selectedCount, setSelectedCount] = useState(0);
 
@@ -59,7 +59,7 @@ export function AddonCatalogTable() {
       const matchesBilling =
         billingFilter === "ALL" || addon.billingType === billingFilter;
       const searchable =
-        `${addon.name} ${addon.category} ${addon.billingType} ${addon.unitOfMeasure ?? ""} ${addon.defaultRate ?? ""}`.toLowerCase();
+        `${addon.name} ${addon.category} ${addon.billingType} ${addon.unitOfMeasure ?? ""} ${addon.defaultRate ?? ""} ${addon.isActive ? "active" : "retired"}`.toLowerCase();
       const matchesSearch = q.length === 0 || searchable.includes(q);
       return matchesBilling && matchesSearch;
     });
@@ -104,14 +104,33 @@ export function AddonCatalogTable() {
         header: "Add-on Name",
         accessorKey: "name",
         cell: ({ row }) => (
-          <span className="font-medium text-slate-900">{row.original.name}</span>
+          <span className="flex items-center gap-2">
+            <span
+              className={
+                row.original.isActive
+                  ? "font-medium text-slate-900"
+                  : "font-medium text-slate-400 line-through"
+              }
+            >
+              {row.original.name}
+            </span>
+            {/* This view deliberately keeps retired entries so they can be
+                restored, so each one has to say that it is retired. */}
+            {!row.original.isActive && (
+              <span className="rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-xs text-slate-500">
+                Retired
+              </span>
+            )}
+          </span>
         ),
       },
       {
         header: "Category",
         accessorKey: "category",
         cell: ({ row }) => (
-          <span className="capitalize text-slate-700">{row.original.category}</span>
+          <span className="capitalize text-slate-700">
+            {row.original.category}
+          </span>
         ),
       },
       {
@@ -133,7 +152,9 @@ export function AddonCatalogTable() {
         header: "Unit",
         accessorKey: "unitOfMeasure",
         cell: ({ row }) => (
-          <span className="text-slate-700">{row.original.unitOfMeasure ?? "—"}</span>
+          <span className="text-slate-700">
+            {row.original.unitOfMeasure ?? "—"}
+          </span>
         ),
       },
       {
@@ -158,10 +179,10 @@ export function AddonCatalogTable() {
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
-                    variant="destructive"
-                    onClick={() => setDeleteTarget(addon)}
+                    variant={addon.isActive ? "destructive" : "default"}
+                    onClick={() => setRetireTarget(addon)}
                   >
-                    Delete Add-on
+                    {addon.isActive ? "Retire Add-on" : "Restore Add-on"}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -364,9 +385,9 @@ export function AddonCatalogTable() {
           setIsCreating(false);
         }}
       />
-      <DeleteAddonDialog
-        addon={deleteTarget}
-        onClose={() => setDeleteTarget(null)}
+      <RetireAddonDialog
+        addon={retireTarget}
+        onClose={() => setRetireTarget(null)}
       />
     </>
   );
