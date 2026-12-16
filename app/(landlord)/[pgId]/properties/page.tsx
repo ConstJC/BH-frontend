@@ -171,7 +171,7 @@ export default function PropertiesPage() {
           title="Properties"
           description="Manage your properties and units"
         />
-        <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {[1, 2, 3].map((i) => (
             <CardSkeleton key={i} />
           ))}
@@ -304,14 +304,14 @@ export default function PropertiesPage() {
           </Table>
         </div>
       ) : (
-        <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {propertyRows.map(
             ({ property, currentUnits, remainingLabel, addressLabel }) => (
               <Card
                 key={property.id}
                 className="overflow-hidden transition-shadow hover:shadow-md"
               >
-                <div className="flex h-40 w-full items-center justify-center overflow-hidden bg-blue-50">
+                <div className="relative flex h-28 w-full items-center justify-center overflow-hidden bg-blue-50">
                   {property.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -320,38 +320,39 @@ export default function PropertiesPage() {
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <Building2 className="h-10 w-10 text-blue-600" />
+                    <Building2 className="h-8 w-8 text-blue-600" />
                   )}
+                  <div className="absolute left-3 top-3">
+                    <StatusBadge status={property.propertyType} />
+                  </div>
                 </div>
-                <CardContent className="p-6">
-                  <div className="mb-4 flex items-start justify-between">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-blue-50">
-                      <Building2 className="h-6 w-6 text-blue-600" />
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <StatusBadge status={property.propertyType} />
+                <CardContent className="p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="truncate text-base font-semibold text-slate-900 capitalize">
+                      {property.propertyName}
+                    </h3>
+                    <div className="-mr-2 -mt-1 shrink-0">
                       {renderActionsMenu(property)}
                     </div>
                   </div>
-                  <h3 className="mb-2 text-lg font-semibold text-slate-900 capitalize">
-                    {property.propertyName}
-                  </h3>
-                  <div className="mb-4 flex items-start text-sm text-slate-600">
-                    <MapPin className="mr-1 mt-0.5 h-4 w-4 shrink-0" />
-                    <span className="line-clamp-2">{addressLabel}</span>
+                  <div className="mt-1 flex items-start text-sm text-slate-600">
+                    <MapPin className="mr-1 mt-0.5 h-3.5 w-3.5 shrink-0" />
+                    <span className="line-clamp-1">{addressLabel}</span>
                   </div>
-                  <div className="flex items-end justify-between border-t border-slate-200 pt-4">
-                    <div className="space-y-1">
-                      <p className="text-sm text-slate-600">
+                  <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-200 pt-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-slate-900">
                         {currentUnits} unit{currentUnits !== 1 ? "s" : ""}
                       </p>
-                      <p className="text-xs text-slate-500">{remainingLabel}</p>
+                      <p className="truncate text-xs text-slate-500">
+                        {remainingLabel}
+                      </p>
                     </div>
                     <Link
                       href={`/${pgId}/properties/${property.id}`}
-                      className="flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-700"
+                      className="flex shrink-0 items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-700"
                     >
-                      View More
+                      View
                       <ArrowRight className="h-4 w-4" />
                     </Link>
                   </div>
