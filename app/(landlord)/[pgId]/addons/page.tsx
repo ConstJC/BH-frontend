@@ -79,7 +79,7 @@ export default function AddonsPage({
   const [unitOfMeasure, setUnitOfMeasure] = useState("");
   const [defaultRate, setDefaultRate] = useState("");
 
-  const rows = addons ?? [];
+  const rows = useMemo(() => addons ?? [], [addons]);
   const { platform, own } = useMemo(
     () => ({
       platform: rows.filter((addon) => addon.isPlatform),

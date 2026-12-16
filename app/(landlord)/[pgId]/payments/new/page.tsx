@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { PageHeader } from "@/components/common/PageHeader";
 import { EmptyState } from "@/components/common/EmptyState";
@@ -51,25 +51,23 @@ export default function RecordPaymentPage() {
     [invoicesQuery.data],
   );
 
-  const [leaseId, setLeaseId] = useState("");
-  const [amount, setAmount] = useState("");
+  // Arriving from "Record payment" on an outstanding bill pre-fills the lease
+  // and the amount still owed, which is the common case. The preset is derived,
+  // not copied into state by an effect; `null` means "not edited yet".
+  const preset = outstanding.find((i) => i.id === presetInvoiceId);
+  const [leaseEdit, setLeaseId] = useState<string | null>(null);
+  const [amountEdit, setAmount] = useState<string | null>(null);
+  const [targetEdit, setTargetInvoiceId] = useState<string | null>(null);
+  const leaseId = leaseEdit ?? preset?.leaseId ?? "";
+  const amount =
+    amountEdit ??
+    (preset ? String(preset.balance ?? preset.total - preset.amountPaid) : "");
+  const targetInvoiceId = targetEdit ?? preset?.id ?? "";
   const [method, setMethod] = useState<PaymentMethod>("CASH");
   const [receivedAt, setReceivedAt] = useState(
     todayLocalISO(),
   );
   const [reference, setReference] = useState("");
-  const [targetInvoiceId, setTargetInvoiceId] = useState(presetInvoiceId);
-
-  // Arriving from "Record payment" on an outstanding bill pre-fills the lease
-  // and the amount still owed, which is the common case.
-  useEffect(() => {
-    if (!presetInvoiceId || outstanding.length === 0) return;
-    const invoice = outstanding.find((i) => i.id === presetInvoiceId);
-    if (!invoice) return;
-    setLeaseId(invoice.leaseId);
-    setTargetInvoiceId(invoice.id);
-    setAmount(String(invoice.balance ?? invoice.total - invoice.amountPaid));
-  }, [presetInvoiceId, outstanding]);
 
   const leaseOptions = useMemo(() => {
     const byLease = new Map<

@@ -38,9 +38,15 @@ export default function PaymentsPage() {
   const invoicesQuery = useInvoices(pgId, { limit: 100 });
   const paymentsQuery = usePayments(pgId);
 
-  const invoices = invoicesQuery.data?.data ?? [];
+  const invoices = useMemo(
+    () => invoicesQuery.data?.data ?? [],
+    [invoicesQuery.data],
+  );
   const totals = invoicesQuery.data?.meta?.totals;
-  const payments = paymentsQuery.data ?? [];
+  const payments = useMemo(
+    () => paymentsQuery.data ?? [],
+    [paymentsQuery.data],
+  );
 
   const awaitingReview = useMemo(
     () => payments.filter((p) => p.status === "PENDING_REVIEW"),
