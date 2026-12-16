@@ -1,4 +1,5 @@
 "use client";
+import { OptionSelect } from "@/components/ui/option-select";
 
 import { useMemo, useState } from "react";
 import { DataTable } from "@/components/tables/DataTable";
@@ -75,18 +76,18 @@ export function LandlordsTable() {
         />
 
         <div className="flex flex-wrap items-center gap-2">
-          <select
+          <OptionSelect
             value={status}
             onChange={(e) => {
               setStatus(e.target.value as typeof status);
               pagination.reset();
             }}
-            className="w-44 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800"
+            className="w-44"
           >
             <option value="ALL">All</option>
             <option value="ACTIVE">Active</option>
             <option value="SUSPENDED">Suspended</option>
-          </select>
+          </OptionSelect>
 
           <Button
             type="button"

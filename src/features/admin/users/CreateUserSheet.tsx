@@ -1,4 +1,5 @@
 "use client";
+import { OptionSelect } from "@/components/ui/option-select";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus } from "lucide-react";
@@ -53,6 +54,7 @@ export function CreateUserSheet({ open, onClose }: CreateUserSheetProps) {
     shouldUnregister: true,
   });
 
+  const role = useWatch({ control, name: "role" });
   const userType = useWatch({ control, name: "userType" });
   const propertyGroup = useWatch({ control, name: "propertyGroup" });
 
@@ -147,17 +149,18 @@ export function CreateUserSheet({ open, onClose }: CreateUserSheetProps) {
 
         <div className="space-y-1.5">
           <Label htmlFor="role">Role Type</Label>
-          <select
+          <OptionSelect
             id="role"
+            value={role ?? ""}
             {...register("role")}
-            className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-900"
+            className="w-full"
           >
             {roleTypeOptions.map((role) => (
               <option key={role} value={role}>
                 {role}
               </option>
             ))}
-          </select>
+          </OptionSelect>
           {errors.role && (
             <p className="text-xs text-danger-600">{errors.role.message}</p>
           )}
@@ -165,17 +168,18 @@ export function CreateUserSheet({ open, onClose }: CreateUserSheetProps) {
 
         <div className="space-y-1.5">
           <Label htmlFor="userType">User Type</Label>
-          <select
+          <OptionSelect
             id="userType"
+            value={userType ?? ""}
             {...register("userType")}
-            className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-900"
+            className="w-full"
           >
             {userTypeOptions.map((type) => (
               <option key={type} value={type}>
                 {type}
               </option>
             ))}
-          </select>
+          </OptionSelect>
           {errors.userType && (
             <p className="text-xs text-danger-600">{errors.userType.message}</p>
           )}

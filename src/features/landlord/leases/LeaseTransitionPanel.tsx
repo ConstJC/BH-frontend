@@ -1,4 +1,5 @@
 "use client";
+import { OptionSelect } from "@/components/ui/option-select";
 
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -258,20 +259,20 @@ export function LeaseTransitionPanel({
               >
                 Reason
               </label>
-              <select
+              <OptionSelect
                 id="terminationReason"
                 value={terminationReason}
                 onChange={(event) =>
                   setTerminationReason(event.target.value as TerminationReason)
                 }
-                className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm"
+                className="w-full"
               >
                 {TERMINATION_REASONS.map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
                   </option>
                 ))}
-              </select>
+              </OptionSelect>
             </div>
 
             <div className="space-y-2">

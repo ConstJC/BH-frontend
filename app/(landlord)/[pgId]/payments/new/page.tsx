@@ -1,4 +1,5 @@
 "use client";
+import { OptionSelect } from "@/components/ui/option-select";
 
 import { useMemo, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -275,18 +276,18 @@ export default function RecordPaymentPage() {
             >
               Method
             </label>
-            <select
+            <OptionSelect
               id="method"
               value={method}
               onChange={(e) => setMethod(e.target.value as PaymentMethod)}
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+              className="mt-1 w-full"
             >
               {METHODS.map((m) => (
                 <option key={m} value={m}>
                   {m.replace(/_/g, " ")}
                 </option>
               ))}
-            </select>
+            </OptionSelect>
           </div>
 
           <div>

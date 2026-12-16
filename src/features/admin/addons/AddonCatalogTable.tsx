@@ -1,4 +1,5 @@
 "use client";
+import { OptionSelect } from "@/components/ui/option-select";
 
 import type { ColumnDef } from "@tanstack/react-table";
 import { useEffect, useMemo, useState } from "react";
@@ -221,7 +222,7 @@ export function AddonCatalogTable() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 self-end sm:self-auto">
-            <select
+            <OptionSelect
               id="addon-billing-filter"
               value={billingFilter}
               onChange={(event) => {
@@ -230,7 +231,6 @@ export function AddonCatalogTable() {
                 );
                 reset();
               }}
-              className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary-500"
             >
               {BILLING_OPTIONS.map((option) => (
                 <option key={option} value={option}>
@@ -239,7 +239,7 @@ export function AddonCatalogTable() {
                     : option.replace(/_/g, " ")}
                 </option>
               ))}
-            </select>
+            </OptionSelect>
 
             <Button
               type="button"
@@ -283,7 +283,7 @@ export function AddonCatalogTable() {
             />
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <select
+            <OptionSelect
               id="addon-billing-filter"
               value={billingFilter}
               onChange={(event) => {
@@ -292,7 +292,6 @@ export function AddonCatalogTable() {
                 );
                 reset();
               }}
-              className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary-500"
             >
               {BILLING_OPTIONS.map((option) => (
                 <option key={option} value={option}>
@@ -301,22 +300,21 @@ export function AddonCatalogTable() {
                     : option.replace(/_/g, " ")}
                 </option>
               ))}
-            </select>
+            </OptionSelect>
 
-            <select
+            <OptionSelect
               value={sortColumn}
               onChange={(event) => {
                 setSortColumn(event.target.value as AddonSortColumn);
                 reset();
               }}
-              className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary-500"
             >
               <option value="name">Sort: Name</option>
               <option value="category">Sort: Category</option>
               <option value="billingType">Sort: Billing Type</option>
               <option value="defaultRate">Sort: Default Rate</option>
               <option value="unitOfMeasure">Sort: Unit</option>
-            </select>
+            </OptionSelect>
 
             <Button
               type="button"

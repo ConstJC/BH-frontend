@@ -1,4 +1,5 @@
 "use client";
+import { OptionSelect } from "@/components/ui/option-select";
 
 import {
   ChevronsLeft,
@@ -51,17 +52,17 @@ export function DataTablePagination({
         {onLimitChange ? (
           <div className="flex items-center gap-2">
             <span className="text-sm text-slate-500">Rows per page</span>
-            <select
+            <OptionSelect
               value={limit}
               onChange={(event) => onLimitChange(Number(event.target.value))}
-              className="h-9 rounded-md border border-slate-200 bg-white px-2 text-sm text-slate-800"
+              triggerClassName="h-9 px-2"
             >
               {rowsPerPageOptions.map((size) => (
                 <option key={size} value={size}>
                   {size}
                 </option>
               ))}
-            </select>
+            </OptionSelect>
           </div>
         ) : null}
 
