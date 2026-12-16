@@ -34,7 +34,7 @@ export function PropertyGroupDetailSlideOver({
     <SlideOver
       open={open}
       onClose={onClose}
-      title={isEditMode ? "Edit property group" : "Property group details"}
+      title={isEditMode ? "Edit Property Group" : "Property Group Details"}
       className="w-full sm:max-w-xl lg:max-w-2xl"
     >
       {!group ? (

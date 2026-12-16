@@ -227,7 +227,7 @@ export default function AddonsPage({
         <SlideOver
           open
           onClose={() => setOpen(false)}
-          title={editing ? `Edit ${editing.name}` : "New add-on"}
+          title={editing ? "Edit Add-on" : "New Add-on"}
         >
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-2">

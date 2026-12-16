@@ -661,11 +661,7 @@ export default function PropertyDetailPage({
       <SlideOver
         open={unitSheetOpen}
         onClose={closeUnitSheet}
-        title={
-          unitSheetMode === "add"
-            ? "Add Unit"
-            : (selectedUnit?.unitName ?? "Unit Details")
-        }
+        title={unitSheetMode === "add" ? "Add Unit" : "Unit Details"}
       >
         {unitSheetMode === "add" ? (
           <form className="space-y-5" onSubmit={handleCreateUnit}>

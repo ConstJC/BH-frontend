@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { SlideOverAction } from "@/components/common/SlideOver";
 import { formatPeso } from "@/lib/utils";
 import { useUpdateUnit } from "@/features/landlord/hooks/useUnits";
 import { useMyOrgRole } from "@/features/landlord/hooks/useMembers";
@@ -268,6 +269,14 @@ export function UnitDetailsPanel({ pgId, unit }: UnitDetailsPanelProps) {
     );
   }
 
+  // In a slide-over the Edit button sits in its top-right header; on the full
+  // unit page there is no header slot, so it stays in the card.
+  const editButton = (
+    <Button variant="outline" size="sm" onClick={startEditing}>
+      Edit
+    </Button>
+  );
+
   return (
     <div className="space-y-6">
       <Card>
@@ -277,15 +286,19 @@ export function UnitDetailsPanel({ pgId, unit }: UnitDetailsPanelProps) {
             <div className="flex items-center gap-2">
               <StatusBadge status={unit.status} />
               {canEdit && (
-                <Button variant="outline" size="sm" onClick={startEditing}>
-                  Edit
-                </Button>
+                <SlideOverAction fallback={editButton}>
+                  {editButton}
+                </SlideOverAction>
               )}
             </div>
           </div>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div>
+              <p className="text-sm text-slate-500">Unit Name / Number</p>
+              <p className="mt-1 font-medium text-slate-900">{unit.unitName}</p>
+            </div>
             <div>
               <p className="text-sm text-slate-500">Property</p>
               <p className="mt-1 font-medium text-slate-900">

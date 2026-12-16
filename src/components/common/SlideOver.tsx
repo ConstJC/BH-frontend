@@ -1,8 +1,34 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 import { X } from "lucide-react";
+
+/**
+ * The header's top-right slot. `undefined` means "not inside a SlideOver";
+ * `null` is the first render, before the slot element has mounted.
+ */
+const ActionSlotContext = createContext<HTMLElement | null | undefined>(
+  undefined,
+);
+
+/**
+ * Renders its children in the enclosing SlideOver's top-right header, so a
+ * panel can put its Edit button there without lifting its state. Outside a
+ * SlideOver (the same panel on a full page) it renders `fallback` in place.
+ */
+export function SlideOverAction({
+  children,
+  fallback = null,
+}: {
+  children: React.ReactNode;
+  fallback?: React.ReactNode;
+}) {
+  const slot = useContext(ActionSlotContext);
+  if (slot === undefined) return <>{fallback}</>;
+  return slot ? createPortal(children, slot) : null;
+}
 
 interface SlideOverProps {
   open: boolean;
@@ -22,6 +48,7 @@ export function SlideOver({
   action,
 }: SlideOverProps) {
   const [isClosing, setIsClosing] = useState(false);
+  const [actionSlot, setActionSlot] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
     if (open) {
@@ -86,11 +113,17 @@ export function SlideOver({
           >
             {title}
           </h2>
-          {action && <div>{action}</div>}
+          <div ref={setActionSlot} className="flex items-center gap-2">
+            {action}
+          </div>
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto px-8 pb-8">{children}</div>
+        <div className="flex-1 overflow-y-auto px-8 pb-8">
+          <ActionSlotContext.Provider value={actionSlot}>
+            {children}
+          </ActionSlotContext.Provider>
+        </div>
       </div>
     </div>
   );
