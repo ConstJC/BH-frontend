@@ -15,7 +15,7 @@ export function SubscriptionDetailSlideOver({
   onClose: () => void;
 }) {
   return (
-    <SlideOver open={open} onClose={onClose} title="Subscription details">
+    <SlideOver open={open} onClose={onClose} title="Subscription Details">
       {!subscription ? (
         <p className="text-sm text-slate-500">No subscription selected.</p>
       ) : (

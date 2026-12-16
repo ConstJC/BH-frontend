@@ -1,4 +1,5 @@
 "use client";
+import { OptionSelect } from "@/components/ui/option-select";
 
 import { useState } from "react";
 import { DataTable } from "@/components/tables/DataTable";
@@ -114,20 +115,19 @@ export function SubscriptionsTable() {
         <div className="lg:col-span-2">
           <div className="rounded-lg border border-slate-200 bg-white p-4">
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-[200px_minmax(0,1fr)_auto]">
-              <select
+              <OptionSelect
                 value={status}
                 onChange={(e) => {
                   setStatus(e.target.value as SubStatus | "");
                   pagination.reset();
                 }}
-                className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-800"
               >
                 <option value="">All status</option>
                 <option value="ACTIVE">ACTIVE</option>
                 <option value="TRIAL">TRIAL</option>
                 <option value="EXPIRED">EXPIRED</option>
                 <option value="CANCELLED">CANCELLED</option>
-              </select>
+              </OptionSelect>
 
               <input
                 value={plan}

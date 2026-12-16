@@ -1,4 +1,5 @@
 "use client";
+import { OptionSelect } from "@/components/ui/option-select";
 
 import { use, useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -226,7 +227,7 @@ export default function AddonsPage({
         <SlideOver
           open
           onClose={() => setOpen(false)}
-          title={editing ? `Edit ${editing.name}` : "New add-on"}
+          title={editing ? "Edit Add-on" : "New Add-on"}
         >
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-2">
@@ -249,18 +250,18 @@ export default function AddonsPage({
               >
                 Category
               </label>
-              <select
+              <OptionSelect
                 id="category"
                 value={category}
                 onChange={(event) => setCategory(event.target.value)}
-                className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm"
+                className="w-full"
               >
                 {CATEGORIES.map((option) => (
                   <option key={option} value={option}>
                     {option}
                   </option>
                 ))}
-              </select>
+              </OptionSelect>
             </div>
 
             <div className="space-y-2">
@@ -270,20 +271,20 @@ export default function AddonsPage({
               >
                 Billing type
               </label>
-              <select
+              <OptionSelect
                 id="billingType"
                 value={billingType}
                 onChange={(event) =>
                   setBillingType(event.target.value as AddonBillingType)
                 }
-                className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm"
+                className="w-full"
               >
                 {BILLING_TYPES.map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
                   </option>
                 ))}
-              </select>
+              </OptionSelect>
               <p className="text-xs text-slate-500">
                 {BILLING_TYPES.find((option) => option.value === billingType)?.hint}
               </p>
@@ -296,20 +297,20 @@ export default function AddonsPage({
               >
                 Frequency
               </label>
-              <select
+              <OptionSelect
                 id="billingFrequency"
                 value={billingFrequency}
                 onChange={(event) =>
                   setBillingFrequency(event.target.value as AddonFrequency)
                 }
-                className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm"
+                className="w-full"
               >
                 {FREQUENCIES.map((option) => (
                   <option key={option} value={option}>
                     {option.replace(/_/g, " ").toLowerCase()}
                   </option>
                 ))}
-              </select>
+              </OptionSelect>
             </div>
 
             {isMetered && (

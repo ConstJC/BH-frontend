@@ -1,4 +1,5 @@
 "use client";
+import { OptionSelect } from "@/components/ui/option-select";
 
 import { RefreshCw } from "lucide-react";
 import type { AccessScope } from "@/lib/api/access-settings.api";
@@ -45,13 +46,12 @@ export function AccessToolbar({
           aria-label="Search"
           className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 sm:max-w-sm"
         />
-        <select
+        <OptionSelect
           value={value.scope}
           onChange={(e) =>
             onChange({ ...value, scope: e.target.value as AccessScope | "" })
           }
           aria-label="Filter by scope"
-          className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-900"
         >
           <option value="">All scopes</option>
           {SCOPE_OPTIONS.map((o) => (
@@ -59,7 +59,7 @@ export function AccessToolbar({
               {o.label}
             </option>
           ))}
-        </select>
+        </OptionSelect>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

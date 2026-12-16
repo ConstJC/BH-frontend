@@ -1,4 +1,5 @@
 "use client";
+import { OptionSelect } from "@/components/ui/option-select";
 
 import { useMemo, useState } from "react";
 import { SlideOver } from "@/components/common/SlideOver";
@@ -124,19 +125,19 @@ export function RoleFormSheet({
           />
         </Field>
         <Field id="role-scope" label="Scope" error={errors.scope}>
-          <select
+          <OptionSelect
             id="role-scope"
             value={form.scope}
             onChange={(e) => set({ scope: e.target.value })}
             disabled={role?.isSystem}
-            className={inputClass}
+            className="w-full"
           >
             {SCOPE_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
               </option>
             ))}
-          </select>
+          </OptionSelect>
         </Field>
         <Field id="role-desc" label="Description" error={errors.description}>
           <textarea

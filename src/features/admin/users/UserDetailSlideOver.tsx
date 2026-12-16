@@ -36,7 +36,7 @@ export function UserDetailSlideOver({
   const { data: d, isLoading, isError } = useAdminUserDetails(user?.id, open);
 
   return (
-    <SlideOver open={open} onClose={onClose} title="User details">
+    <SlideOver open={open} onClose={onClose} title="User Details">
       {!user ? (
         <p className="text-sm text-slate-500">No user selected.</p>
       ) : isLoading ? (

@@ -1,4 +1,5 @@
 "use client";
+import { OptionSelect } from "@/components/ui/option-select";
 
 import { useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
@@ -95,33 +96,31 @@ export function UsersTable() {
         />
 
         <div className="flex flex-wrap items-center gap-2">
-          <select
+          <OptionSelect
             value={userType}
             onChange={(e) => {
               setUserType(e.target.value as UserType | "");
               pagination.reset();
             }}
-            className="rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800"
           >
             <option value="">All types</option>
             <option value="SYSTEM_ADMIN">SYSTEM_ADMIN</option>
             <option value="LANDLORD">LANDLORD</option>
             <option value="TENANT">TENANT</option>
-          </select>
+          </OptionSelect>
 
-          <select
+          <OptionSelect
             value={status}
             onChange={(e) => {
               setStatus(e.target.value as typeof status);
               pagination.reset();
             }}
-            className="rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800"
           >
             <option value="ALL">All status</option>
             <option value="ACTIVE">Active</option>
             <option value="INACTIVE">Inactive</option>
             <option value="UNVERIFIED">Unverified</option>
-          </select>
+          </OptionSelect>
 
           <Button
             type="button"

@@ -25,7 +25,7 @@ interface SearchSelectProps {
 
 /**
  * Searchable single-select for lookup data (tenants, units, invoices…).
- * Fixed enums (status, type) should stay as a plain <select>.
+ * Fixed enums (status, type) belong in OptionSelect.
  * Closed: shows the selected label. Open: type to filter, ↑/↓ to move,
  * Enter to pick, Esc to close. `required` works natively because the input
  * holds the selected label while closed.

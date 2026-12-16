@@ -1,4 +1,5 @@
 "use client";
+import { OptionSelect } from "@/components/ui/option-select";
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -88,13 +89,13 @@ export default function NewPropertyPage() {
                 >
                   Property Type
                 </label>
-                <select
+                <OptionSelect
                   id="propertyType"
                   value={propertyType}
                   onChange={(event) =>
                     setPropertyType(event.target.value as PropertyType)
                   }
-                  className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm"
+                  className="w-full"
                   required
                 >
                   {propertyTypeOptions.map((option) => (
@@ -102,7 +103,7 @@ export default function NewPropertyPage() {
                       {option.label}
                     </option>
                   ))}
-                </select>
+                </OptionSelect>
               </div>
 
               <div className="space-y-2">

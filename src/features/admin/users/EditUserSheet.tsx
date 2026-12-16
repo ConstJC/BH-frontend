@@ -1,9 +1,10 @@
 "use client";
+import { OptionSelect } from "@/components/ui/option-select";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
 import { useSession } from "next-auth/react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { SlideOver } from "@/components/common/SlideOver";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,10 +34,13 @@ export function EditUserSheet({ user, open, onClose }: EditUserSheetProps) {
   const isSelf = !!user && session?.user?.id === user.id;
   const {
     register,
+    control,
     handleSubmit,
     reset,
     formState: { errors },
   } = useForm<EditAdminUserDto>({ resolver: zodResolver(editAdminUserSchema) });
+  const role = useWatch({ control, name: "role" });
+  const userType = useWatch({ control, name: "userType" });
 
   useEffect(() => {
     if (user && open) {
@@ -124,28 +128,30 @@ export function EditUserSheet({ user, open, onClose }: EditUserSheetProps) {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="editRole">Account role</Label>
-            <select
+            <OptionSelect
               id="editRole"
               disabled={isSelf}
+              value={role ?? ""}
               {...register("role")}
-              className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
+              className="w-full"
             >
               <option value="ADMIN">Admin</option>
               <option value="USER">User</option>
-            </select>
+            </OptionSelect>
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="editUserType">User type</Label>
-            <select
+            <OptionSelect
               id="editUserType"
               disabled={isSelf}
+              value={userType ?? ""}
               {...register("userType")}
-              className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-900 disabled:bg-slate-50 disabled:text-slate-500"
+              className="w-full"
             >
               <option value="SYSTEM_ADMIN">System Admin</option>
               <option value="LANDLORD">Landlord</option>
               <option value="TENANT">Tenant</option>
-            </select>
+            </OptionSelect>
           </div>
         </div>
         {isSelf && (

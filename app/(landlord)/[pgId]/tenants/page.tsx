@@ -1,4 +1,5 @@
 "use client";
+import { OptionSelect } from "@/components/ui/option-select";
 
 import { useCallback, useMemo, useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
@@ -176,7 +177,7 @@ export default function TenantsPage() {
               >
                 Status
               </label>
-              <select
+              <OptionSelect
                 id="tenant-status-filter"
                 value={statusFilter}
                 onChange={(event) =>
@@ -185,7 +186,6 @@ export default function TenantsPage() {
                       .value as (typeof TENANT_STATUS_OPTIONS)[number],
                   )
                 }
-                className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary-500"
               >
                 {TENANT_STATUS_OPTIONS.map((status) => (
                   <option key={status} value={status}>
@@ -194,7 +194,7 @@ export default function TenantsPage() {
                       : status.replace(/_/g, " ")}
                   </option>
                 ))}
-              </select>
+              </OptionSelect>
               <Button
                 type="button"
                 variant="outline"

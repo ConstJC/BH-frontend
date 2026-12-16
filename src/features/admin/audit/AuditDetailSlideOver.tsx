@@ -19,7 +19,7 @@ export function AuditDetailSlideOver({
   onClose: () => void;
 }) {
   return (
-    <SlideOver open={open} onClose={onClose} title="Audit entry">
+    <SlideOver open={open} onClose={onClose} title="Audit Details">
       {!entry ? (
         <p className="text-sm text-slate-500">No entry selected.</p>
       ) : (
