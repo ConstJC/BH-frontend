@@ -29,6 +29,7 @@ import {
   LeaseTransitionPanel,
   TRANSITION_COPY,
 } from "@/features/landlord/leases/LeaseTransitionPanel";
+import { OccupantsCard } from "@/features/landlord/utilities/OccupantsCard";
 import { formatPeso, toDateOrNull } from "@/lib/utils";
 import type { LeaseTransition } from "@/types/domain.types";
 
@@ -279,6 +280,8 @@ export default function LeaseDetailPage({
             </div>
           </CardContent>
         </Card>
+
+        <OccupantsCard pgId={pgId} leaseId={leaseId} />
 
         <Card>
           <CardHeader>

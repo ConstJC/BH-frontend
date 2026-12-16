@@ -1,4 +1,5 @@
 "use client";
+import { OptionSelect } from "@/components/ui/option-select";
 
 import { FormEvent, use, useMemo, useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
@@ -425,7 +426,7 @@ export default function PropertyDetailPage({
                 >
                   Status
                 </label>
-                <select
+                <OptionSelect
                   id="unit-status-filter"
                   value={statusFilter}
                   onChange={(event) =>
@@ -434,7 +435,6 @@ export default function PropertyDetailPage({
                         .value as (typeof UNIT_STATUS_OPTIONS)[number],
                     )
                   }
-                  className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary-500"
                 >
                   {UNIT_STATUS_OPTIONS.map((status) => (
                     <option key={status} value={status}>
@@ -443,7 +443,7 @@ export default function PropertyDetailPage({
                         : status.replace(/_/g, " ")}
                     </option>
                   ))}
-                </select>
+                </OptionSelect>
                 <Button
                   type="button"
                   variant="outline"
@@ -683,13 +683,13 @@ export default function PropertyDetailPage({
                 >
                   Unit Type
                 </label>
-                <select
+                <OptionSelect
                   id="sheet-unitType"
                   value={unitType}
                   onChange={(event) =>
                     setUnitType(event.target.value as UnitType)
                   }
-                  className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm"
+                  className="w-full"
                   required
                 >
                   {UNIT_TYPE_OPTIONS.map((option) => (
@@ -697,7 +697,7 @@ export default function PropertyDetailPage({
                       {option.label}
                     </option>
                   ))}
-                </select>
+                </OptionSelect>
               </div>
 
               <div className="space-y-2">
@@ -786,7 +786,12 @@ export default function PropertyDetailPage({
           </div>
         ) : (
           <div className="space-y-6">
-            <UnitDetailsPanel pgId={pgId} unit={selectedUnit} />
+            {/* key: edit mode must not carry over from one unit to the next */}
+            <UnitDetailsPanel
+              key={selectedUnit.id}
+              pgId={pgId}
+              unit={selectedUnit}
+            />
 
             <Card>
               <CardHeader>

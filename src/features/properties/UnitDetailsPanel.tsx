@@ -1,4 +1,5 @@
 "use client";
+import { OptionSelect } from "@/components/ui/option-select";
 
 import { FormEvent, useState } from "react";
 import { toast } from "sonner";
@@ -9,6 +10,7 @@ import { StatusBadge } from "@/components/common/StatusBadge";
 import { formatPeso } from "@/lib/utils";
 import { useUpdateUnit } from "@/features/landlord/hooks/useUnits";
 import { useMyOrgRole } from "@/features/landlord/hooks/useMembers";
+import { UnitAddonsCard } from "@/features/landlord/utilities/UnitAddonsCard";
 import type { Unit, UnitType } from "@/types/domain.types";
 
 /**
@@ -56,9 +58,10 @@ interface UnitDetailsPanelProps {
 }
 
 /**
- * Read view + (for ADMIN/OWNER org members only) an edit form for a unit's
- * editable fields and its manual status override. Shared by the unit detail
- * page and the property page's unit slide-over so both stay in sync.
+ * Read view + (for ADMIN/OWNER org members only) an edit mode for a unit's
+ * editable fields, its manual status override and its monthly add-ons. Shared
+ * by the unit detail page and the property page's unit slide-over so both stay
+ * in sync.
  */
 export function UnitDetailsPanel({ pgId, unit }: UnitDetailsPanelProps) {
   const role = useMyOrgRole(pgId);
@@ -111,196 +114,212 @@ export function UnitDetailsPanel({ pgId, unit }: UnitDetailsPanelProps) {
     }
   }
 
+  // Keyed by mode so a half-filled add-on form is dropped on leaving edit mode.
+  const addons = (
+    <UnitAddonsCard
+      key={isEditing ? "edit" : "view"}
+      pgId={pgId}
+      unitId={unit.id}
+      editable={isEditing}
+    />
+  );
+
   if (isEditing) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Edit Unit</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form className="space-y-5" onSubmit={handleSubmit}>
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-              <div className="space-y-2">
-                <label
-                  className="text-sm font-medium text-slate-700"
-                  htmlFor="unit-edit-type"
-                >
-                  Unit Type
-                </label>
-                <select
-                  id="unit-edit-type"
-                  value={unitType}
-                  onChange={(event) =>
-                    setUnitType(event.target.value as UnitType)
-                  }
-                  className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm"
-                  required
-                >
-                  {UNIT_TYPE_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
+      <div className="space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">Edit Unit</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form className="space-y-5" onSubmit={handleSubmit}>
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                <div className="space-y-2">
+                  <label
+                    className="text-sm font-medium text-slate-700"
+                    htmlFor="unit-edit-type"
+                  >
+                    Unit Type
+                  </label>
+                  <OptionSelect
+                    id="unit-edit-type"
+                    value={unitType}
+                    onChange={(event) =>
+                      setUnitType(event.target.value as UnitType)
+                    }
+                    className="w-full"
+                    required
+                  >
+                    {UNIT_TYPE_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </OptionSelect>
+                </div>
+
+                <div className="space-y-2">
+                  <label
+                    className="text-sm font-medium text-slate-700"
+                    htmlFor="unit-edit-name"
+                  >
+                    Unit Name / Number
+                  </label>
+                  <Input
+                    id="unit-edit-name"
+                    value={unitName}
+                    onChange={(event) => setUnitName(event.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label
+                    className="text-sm font-medium text-slate-700"
+                    htmlFor="unit-edit-rent"
+                  >
+                    Monthly Rent
+                  </label>
+                  <Input
+                    id="unit-edit-rent"
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={monthlyRent}
+                    onChange={(event) => setMonthlyRent(event.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label
+                    className="text-sm font-medium text-slate-700"
+                    htmlFor="unit-edit-floor"
+                  >
+                    Floor Number (Optional)
+                  </label>
+                  <Input
+                    id="unit-edit-floor"
+                    type="number"
+                    value={floorNumber}
+                    onChange={(event) => setFloorNumber(event.target.value)}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label
+                    className="text-sm font-medium text-slate-700"
+                    htmlFor="unit-edit-max-occupants"
+                  >
+                    Maximum Occupants (Optional)
+                  </label>
+                  <Input
+                    id="unit-edit-max-occupants"
+                    type="number"
+                    min={1}
+                    value={maxOccupants}
+                    onChange={(event) => setMaxOccupants(event.target.value)}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label
+                    className="text-sm font-medium text-slate-700"
+                    htmlFor="unit-edit-status"
+                  >
+                    Status override
+                  </label>
+                  <OptionSelect
+                    id="unit-edit-status"
+                    value={statusAction}
+                    onChange={(event) => setStatusAction(event.target.value)}
+                    className="w-full"
+                  >
+                    {STATUS_OVERRIDE_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </OptionSelect>
+                  <p className="text-xs text-slate-500">
+                    Current status ({unit.status.replace(/_/g, " ")}) otherwise
+                    follows the unit&apos;s leases automatically.
+                  </p>
+                </div>
               </div>
 
-              <div className="space-y-2">
-                <label
-                  className="text-sm font-medium text-slate-700"
-                  htmlFor="unit-edit-name"
+              <div className="flex justify-end gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setIsEditing(false)}
                 >
-                  Unit Name / Number
-                </label>
-                <Input
-                  id="unit-edit-name"
-                  value={unitName}
-                  onChange={(event) => setUnitName(event.target.value)}
-                  required
-                />
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={updateUnit.isPending}>
+                  {updateUnit.isPending ? "Saving..." : "Save Changes"}
+                </Button>
               </div>
-
-              <div className="space-y-2">
-                <label
-                  className="text-sm font-medium text-slate-700"
-                  htmlFor="unit-edit-rent"
-                >
-                  Monthly Rent
-                </label>
-                <Input
-                  id="unit-edit-rent"
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  value={monthlyRent}
-                  onChange={(event) => setMonthlyRent(event.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="space-y-2">
-                <label
-                  className="text-sm font-medium text-slate-700"
-                  htmlFor="unit-edit-floor"
-                >
-                  Floor Number (Optional)
-                </label>
-                <Input
-                  id="unit-edit-floor"
-                  type="number"
-                  value={floorNumber}
-                  onChange={(event) => setFloorNumber(event.target.value)}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <label
-                  className="text-sm font-medium text-slate-700"
-                  htmlFor="unit-edit-max-occupants"
-                >
-                  Maximum Occupants (Optional)
-                </label>
-                <Input
-                  id="unit-edit-max-occupants"
-                  type="number"
-                  min={1}
-                  value={maxOccupants}
-                  onChange={(event) => setMaxOccupants(event.target.value)}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <label
-                  className="text-sm font-medium text-slate-700"
-                  htmlFor="unit-edit-status"
-                >
-                  Status override
-                </label>
-                <select
-                  id="unit-edit-status"
-                  value={statusAction}
-                  onChange={(event) => setStatusAction(event.target.value)}
-                  className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm"
-                >
-                  {STATUS_OVERRIDE_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-                <p className="text-xs text-slate-500">
-                  Current status ({unit.status.replace(/_/g, " ")}) otherwise
-                  follows the unit&apos;s leases automatically.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setIsEditing(false)}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" disabled={updateUnit.isPending}>
-                {updateUnit.isPending ? "Saving..." : "Save Changes"}
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+            </form>
+          </CardContent>
+        </Card>
+        {addons}
+      </div>
     );
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <CardTitle className="text-lg">Unit Information</CardTitle>
-          <div className="flex items-center gap-2">
-            <StatusBadge status={unit.status} />
-            {canEdit && (
-              <Button variant="outline" size="sm" onClick={startEditing}>
-                Edit
-              </Button>
-            )}
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-lg">Unit Information</CardTitle>
+            <div className="flex items-center gap-2">
+              <StatusBadge status={unit.status} />
+              {canEdit && (
+                <Button variant="outline" size="sm" onClick={startEditing}>
+                  Edit
+                </Button>
+              )}
+            </div>
           </div>
-        </div>
-      </CardHeader>
-      <CardContent>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div>
-            <p className="text-sm text-slate-500">Property</p>
-            <p className="mt-1 font-medium text-slate-900">
-              {unit.property?.propertyName ?? "N/A"}
-            </p>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div>
+              <p className="text-sm text-slate-500">Property</p>
+              <p className="mt-1 font-medium text-slate-900">
+                {unit.property?.propertyName ?? "N/A"}
+              </p>
+            </div>
+            <div>
+              <p className="text-sm text-slate-500">Unit Type</p>
+              <p className="mt-1 font-medium text-slate-900">
+                {unit.unitType.replace(/_/g, " ")}
+              </p>
+            </div>
+            <div>
+              <p className="text-sm text-slate-500">Monthly Rent</p>
+              <p className="mt-1 font-medium text-slate-900">
+                {formatPeso(unit.monthlyRent)}
+              </p>
+            </div>
+            <div>
+              <p className="text-sm text-slate-500">Floor Number</p>
+              <p className="mt-1 font-medium text-slate-900">
+                {unit.floorNumber ?? "N/A"}
+              </p>
+            </div>
+            <div>
+              <p className="text-sm text-slate-500">Max Occupants</p>
+              <p className="mt-1 font-medium text-slate-900">
+                {unit.maxOccupants ?? "N/A"}
+              </p>
+            </div>
           </div>
-          <div>
-            <p className="text-sm text-slate-500">Unit Type</p>
-            <p className="mt-1 font-medium text-slate-900">
-              {unit.unitType.replace(/_/g, " ")}
-            </p>
-          </div>
-          <div>
-            <p className="text-sm text-slate-500">Monthly Rent</p>
-            <p className="mt-1 font-medium text-slate-900">
-              {formatPeso(unit.monthlyRent)}
-            </p>
-          </div>
-          <div>
-            <p className="text-sm text-slate-500">Floor Number</p>
-            <p className="mt-1 font-medium text-slate-900">
-              {unit.floorNumber ?? "N/A"}
-            </p>
-          </div>
-          <div>
-            <p className="text-sm text-slate-500">Max Occupants</p>
-            <p className="mt-1 font-medium text-slate-900">
-              {unit.maxOccupants ?? "N/A"}
-            </p>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+        </CardContent>
+      </Card>
+      {addons}
+    </div>
   );
 }
