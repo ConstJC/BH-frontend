@@ -164,9 +164,7 @@ export function AddPropertyForm({
             >
               <Upload className="h-6 w-6" />
               <span>Click to upload a photo</span>
-              <span className="text-xs text-slate-400">
-                JPEG, PNG, or WEBP, up to 5MB
-              </span>
+              <span className="text-xs text-slate-400">JPEG, PNG, or WEBP</span>
             </label>
           )}
           <input
