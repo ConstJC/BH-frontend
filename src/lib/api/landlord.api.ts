@@ -27,6 +27,7 @@ import type {
   InvoiceListMeta,
   InvoiceStatus,
 } from "@/types/domain.types";
+import { shrinkImage } from "@/lib/image";
 
 function unwrap<T>(payload: T | { data: T }): T {
   if (payload && typeof payload === "object" && "data" in payload) {
@@ -107,7 +108,7 @@ export async function uploadPropertyImage(
   file: File,
 ): Promise<Property> {
   const formData = new FormData();
-  formData.append("image", file);
+  formData.append("image", await shrinkImage(file));
   const { data } = await apiClient.post(
     `/property-groups/${pgId}/properties/${propertyId}/image`,
     formData,

@@ -10,6 +10,7 @@ import type {
   UtilityAccount,
   WorklistMeter,
 } from "@/types/utility.types";
+import { shrinkImage } from "@/lib/image";
 
 const org = (pgId: string) => `/property-groups/${pgId}`;
 
@@ -64,7 +65,7 @@ export const utilitiesApi = {
     post(`${org(pgId)}/readings/${readingId}/void`, { reason }),
   async uploadPhoto(pgId: string, file: File): Promise<{ key: string }> {
     const form = new FormData();
-    form.append("photo", file);
+    form.append("photo", await shrinkImage(file));
     const { data } = await apiClient.post(`${org(pgId)}/utility-photos`, form, {
       headers: { "Content-Type": "multipart/form-data" },
     });
