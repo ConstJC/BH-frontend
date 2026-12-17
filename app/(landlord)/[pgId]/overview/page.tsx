@@ -1,23 +1,30 @@
 "use client";
 
-import { PageHeader } from "@/components/common/PageHeader";
-import { usePropertyGroup } from "@/hooks/usePropertyGroup";
-import { useOverviewStats } from "@/features/landlord/hooks/useOverviewStats";
-import { useLeases } from "@/features/landlord/hooks/useLeases";
-import { StatCard } from "@/features/landlord/components/StatCard";
-import { AlertCard } from "@/features/landlord/components/AlertCard";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Building2, Users, Home, DollarSign } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { Home, Users, Wallet, HandCoins } from "lucide-react";
+import { EmptyState } from "@/components/common/EmptyState";
+import { KpiCard } from "@/components/common/KpiCard";
 import { CardSkeleton } from "@/components/common/LoadingSkeleton";
-import { format } from "date-fns";
-import { formatPeso, toDateOrNull, toFiniteNumber } from "@/lib/utils";
+import { PageHeader } from "@/components/common/PageHeader";
+import { CollectionChart } from "@/features/landlord/components/overview/CollectionChart";
+import { NeedsAttention } from "@/features/landlord/components/overview/NeedsAttention";
+import { PlanUsage } from "@/features/landlord/components/overview/PlanUsage";
+import { QuickActions } from "@/features/landlord/components/overview/QuickActions";
+import { UnitStatusBar } from "@/features/landlord/components/overview/UnitStatusBar";
+import { UpcomingLeaseEvents } from "@/features/landlord/components/overview/UpcomingLeaseEvents";
+import { useLeases } from "@/features/landlord/hooks/useLeases";
+import {
+  useOverviewStats,
+  useSubscription,
+} from "@/features/landlord/hooks/useOverviewStats";
+import { usePropertyGroup } from "@/hooks/usePropertyGroup";
+import { formatPeso, toFiniteNumber } from "@/lib/utils";
 
 export default function OverviewPage() {
   const { pgId, group } = usePropertyGroup();
-  const { data: stats, isLoading } = useOverviewStats(pgId);
+  const stats = useOverviewStats(pgId);
   const { data: leases } = useLeases(pgId);
-  const router = useRouter();
+  // No active subscription is a 404; the usage panel simply stays hidden.
+  const { data: subscription } = useSubscription(pgId);
 
   const groupName =
     (group as { groupName?: string; name?: string } | null)?.groupName ??
@@ -29,22 +36,31 @@ export default function OverviewPage() {
       ? `PG-${String((group as { pgNumber?: number }).pgNumber).padStart(3, "0")}`
       : null);
 
-  const recentLeases = [...(leases ?? [])]
-    .sort((a, b) => {
-      const aTs = toDateOrNull(a.createdAt)?.getTime() ?? 0;
-      const bTs = toDateOrNull(b.createdAt)?.getTime() ?? 0;
-      return bTs - aTs;
-    })
-    .slice(0, 5);
+  const header = (
+    <PageHeader
+      title="Overview"
+      description="Occupancy, rent collection, and what needs your attention"
+      action={
+        <div className="min-w-[260px] rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 sm:text-right">
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            Organization
+          </p>
+          <p className="mt-1 text-base font-semibold capitalize text-slate-900">
+            {groupName}
+          </p>
+          <p className="text-xs text-slate-500">
+            Property Group ID: {groupCode ?? pgId}
+          </p>
+        </div>
+      }
+    />
+  );
 
-  if (isLoading) {
+  if (stats.isLoading) {
     return (
       <>
-        <PageHeader
-          title="Overview"
-          description="KPIs, occupancy, and recent activity"
-        />
-        <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+        {header}
+        <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
           {[1, 2, 3, 4].map((i) => (
             <CardSkeleton key={i} />
           ))}
@@ -53,147 +69,99 @@ export default function OverviewPage() {
     );
   }
 
+  const s = stats.data;
+  if (!s) {
+    return (
+      <>
+        {header}
+        <EmptyState
+          className="mt-6"
+          title="Couldn't load your overview"
+          description="Check your connection and try again."
+          action={
+            <button
+              type="button"
+              onClick={() => stats.refetch()}
+              className="rounded-lg bg-primary-700 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-800"
+            >
+              Try again
+            </button>
+          }
+        />
+      </>
+    );
+  }
+
+  const arrears = toFiniteNumber(s.arrears);
+
   return (
     <>
-      <PageHeader
-        title="Overview"
-        description="KPIs, occupancy, and recent activity"
-        action={
-          <div className="min-w-[260px] rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 sm:text-right">
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Organization
-            </p>
-            <p className="mt-1 text-base font-semibold text-slate-900 capitalize">
-              {groupName}
-            </p>
-            <p className="text-xs text-slate-500">
-              Property Group ID: {groupCode ?? pgId}
-            </p>
-          </div>
-        }
-      />
+      {header}
 
-      <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          title="Total Properties"
-          value={toFiniteNumber(stats?.totalProperties)}
-          icon={Building2}
-          subtitle={`${toFiniteNumber(stats?.totalUnits)} units`}
-        />
-        <StatCard
-          title="Occupancy Rate"
-          value={`${toFiniteNumber(stats?.occupancyRate)}%`}
+      <div className="mt-4">
+        <QuickActions pgId={pgId} />
+      </div>
+
+      <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <KpiCard
+          label="Occupancy"
           icon={Home}
-          subtitle={`${toFiniteNumber(stats?.occupiedUnits)} of ${toFiniteNumber(stats?.totalUnits)} occupied`}
+          value={`${toFiniteNumber(s.occupancyRate)}%`}
+          hint={`${toFiniteNumber(s.occupiedUnits)} of ${toFiniteNumber(s.totalUnits)} units occupied`}
+          href={`/${pgId}/properties`}
         />
-        <StatCard
-          title="Active Tenants"
-          value={toFiniteNumber(stats?.activeTenants)}
+        <KpiCard
+          label="Collected this month"
+          icon={HandCoins}
+          value={formatPeso(s.collectedThisMonth)}
+          hint="Confirmed payments"
+          tone="success"
+          href={`/${pgId}/payments`}
+        />
+        <KpiCard
+          label="Outstanding rent"
+          icon={Wallet}
+          value={formatPeso(arrears)}
+          hint={
+            arrears > 0
+              ? `${toFiniteNumber(s.overdueInvoices)} overdue · ${toFiniteNumber(s.unpaidInvoices)} unpaid`
+              : "Nothing owed"
+          }
+          tone={arrears > 0 ? "danger" : "success"}
+          href={`/${pgId}/payments`}
+        />
+        <KpiCard
+          label="Active tenants"
           icon={Users}
-          subtitle={`${toFiniteNumber(stats?.totalTenants)} total`}
-        />
-        <StatCard
-          title="Monthly Revenue"
-          value={formatPeso(stats?.totalRevenue)}
-          icon={DollarSign}
-          subtitle="Current month"
+          value={toFiniteNumber(s.activeTenants)}
+          hint={`${toFiniteNumber(s.activeLeases)} active lease${toFiniteNumber(s.activeLeases) === 1 ? "" : "s"}`}
+          href={`/${pgId}/tenants`}
         />
       </div>
 
-      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Recent Lease Tenants</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {recentLeases.length === 0 ? (
-              <p className="text-sm text-slate-500">
-                No recent lease records yet.
-              </p>
-            ) : (
-              <div className="space-y-3">
-                {recentLeases.map((lease) => {
-                  const createdAt = toDateOrNull(lease.createdAt);
-                  return (
-                    <button
-                      key={lease.id}
-                      type="button"
-                      onClick={() => router.push(`/${pgId}/leases/${lease.id}`)}
-                      className="flex w-full items-start justify-between rounded-lg border border-slate-200 px-4 py-3 text-left transition-colors hover:bg-slate-50"
-                    >
-                      <div>
-                        <p className="font-medium text-slate-900">
-                          {lease.tenant.firstName} {lease.tenant.lastName}
-                        </p>
-                        <p className="text-sm text-slate-600">
-                          {lease.unit.property.propertyName} •{" "}
-                          {lease.unit.unitName}
-                        </p>
-                      </div>
-                      <div className="text-right text-xs text-slate-500">
-                        <p>{lease.status}</p>
-                        <p>
-                          {createdAt ? format(createdAt, "MMM dd, yyyy") : "—"}
-                        </p>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <div>
-          <h2 className="mb-4 text-lg font-semibold text-slate-900">
-            Alerts & Notifications
-          </h2>
-          <div className="space-y-4">
-            {stats && toFiniteNumber(stats.overduePayments) > 0 && (
-              <AlertCard
-                type="error"
-                title="Overdue Payments"
-                message={`${toFiniteNumber(stats.overduePayments)} payment${toFiniteNumber(stats.overduePayments) > 1 ? "s are" : " is"} overdue and require immediate attention.`}
-                action={{
-                  label: "View Payments",
-                  onClick: () => router.push(`/${pgId}/payments`),
-                }}
-              />
-            )}
-            {stats && toFiniteNumber(stats.pendingPayments) > 0 && (
-              <AlertCard
-                type="warning"
-                title="Pending Payments"
-                message={`${toFiniteNumber(stats.pendingPayments)} payment${toFiniteNumber(stats.pendingPayments) > 1 ? "s are" : " is"} pending.`}
-                action={{
-                  label: "View Payments",
-                  onClick: () => router.push(`/${pgId}/payments`),
-                }}
-              />
-            )}
-            {stats && toFiniteNumber(stats.availableUnits) > 0 && (
-              <AlertCard
-                type="info"
-                title="Available Units"
-                message={`${toFiniteNumber(stats.availableUnits)} unit${toFiniteNumber(stats.availableUnits) > 1 ? "s are" : " is"} available for lease.`}
-                action={{
-                  label: "View Properties",
-                  onClick: () => router.push(`/${pgId}/properties`),
-                }}
-              />
-            )}
-            {stats &&
-              toFiniteNumber(stats.overduePayments) === 0 &&
-              toFiniteNumber(stats.pendingPayments) === 0 && (
-                <AlertCard
-                  type="info"
-                  title="All Clear"
-                  message="No urgent items require your attention at this time."
-                />
-              )}
-          </div>
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-5">
+        <div className="xl:col-span-3">
+          <CollectionChart data={s.collectionTrend ?? []} pgId={pgId} />
+        </div>
+        <div className="xl:col-span-2">
+          <UnitStatusBar
+            counts={s.unitStatusCounts ?? {}}
+            totalProperties={toFiniteNumber(s.totalProperties)}
+            pgId={pgId}
+          />
         </div>
       </div>
+
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-2">
+        <NeedsAttention stats={s} pgId={pgId} />
+        <UpcomingLeaseEvents leases={leases ?? []} pgId={pgId} />
+      </div>
+
+      {subscription && (
+        <div className="mt-6">
+          <PlanUsage subscription={subscription} pgId={pgId} />
+        </div>
+      )}
     </>
   );
 }

@@ -344,14 +344,51 @@ export interface CreateAddonDto {
   isActive?: boolean;
 }
 
+export type AttentionReason =
+  | "PAST_DUE"
+  | "GRACE"
+  | "SUSPENDED"
+  | "OVER_LIMIT"
+  | "CANCELS_AT_PERIOD_END";
+
+export interface DashboardSubscriptionRef {
+  subscriptionId: string;
+  propertyGroupId: string;
+  groupName: string;
+  planName: string;
+}
+
+/** GET /admin/stats — every figure is computed server-side. */
 export interface DashboardStats {
-  totalPropertyGroups: number;
+  /** Monthly recurring revenue from ACTIVE subscriptions (annual plans / 12). */
+  mrr: number;
+  /** MRR from PAST_DUE + GRACE subscriptions. */
+  atRiskMrr: number;
+  /** Canceled/expired in the last 30 days as a % of the paying base. */
+  churnRate: number;
+  propertyGroups: number;
   activeSubscriptions: number;
-  monthlyRevenue: number;
-  activeTenants: number;
-  revenueTrend: Array<{ month: string; amount: number }>;
-  subscriptionsByPlan: Array<{ plan: string; count: number }>;
-  orgRegistrations: Array<{ month: string; count: number }>;
+  /** ACTIVE, auto-renewing, period ends within 30 days. */
+  upcomingRenewals: number;
+  /** PAYMENT_FAILED subscription events this month. */
+  failedPayments: number;
+  statusCounts: Record<string, number>;
+  /** Last 6 months, oldest first; month is "YYYY-MM". */
+  revenueTrend: Array<{ month: string; revenue: number }>;
+  revenueByPlan: Array<{ plan: string; subscribers: number; mrr: number }>;
+  attention: {
+    total: number;
+    items: Array<
+      DashboardSubscriptionRef & {
+        reason: AttentionReason;
+        date: string | null;
+      }
+    >;
+  };
+  trialsEnding: {
+    total: number;
+    items: Array<DashboardSubscriptionRef & { trialEndsAt: string }>;
+  };
 }
 
 export interface LoginUser {
@@ -393,12 +430,26 @@ export interface OverviewStats {
   totalUnits: number;
   occupiedUnits: number;
   availableUnits: number;
+  reservedUnits: number;
   totalTenants: number;
   activeTenants: number;
+  activeLeases: number;
+  /** ACTIVE leases ending within 30 days. */
+  expiringLeases: number;
+  /** All-time confirmed payments. */
   totalRevenue: number;
-  pendingPayments: number;
-  overduePayments: number;
+  collectedThisMonth: number;
+  /** Open balance across ISSUED / PARTIAL / OVERDUE invoices. */
+  arrears: number;
+  unpaidInvoices: number;
+  overdueInvoices: number;
+  /** Tenant-submitted payments waiting for confirmation. */
+  pendingReviewPayments: number;
+  depositLiability: number;
   occupancyRate: number;
+  /** Last 6 months, oldest first; month is "YYYY-MM". */
+  collectionTrend: Array<{ month: string; billed: number; collected: number }>;
+  unitStatusCounts: Record<string, number>;
 }
 
 export interface PropertyGroupSubscription {
