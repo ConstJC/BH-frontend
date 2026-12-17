@@ -4,7 +4,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { useMemo } from "react";
 import { formatDate } from "@/lib/utils";
 import { DataTable } from "@/components/tables/DataTable";
-import { StatusBadge } from "@/components/common/StatusBadge";
+import Link from "next/link";
 import type { AdminUser } from "@/types/domain.types";
 
 export function RecentSignupsTable({ users }: { users: AdminUser[] }) {
@@ -28,16 +28,6 @@ export function RecentSignupsTable({ users }: { users: AdminUser[] }) {
         ),
       },
       {
-        header: "Status",
-        id: "status",
-        accessorFn: (u) => (u.isActive ? "USER_ACTIVE" : "USER_INACTIVE"),
-        cell: ({ row }) => (
-          <StatusBadge
-            status={row.original.isActive ? "USER_ACTIVE" : "USER_INACTIVE"}
-          />
-        ),
-      },
-      {
         header: "Joined",
         accessorKey: "createdAt",
         cell: ({ row }) => (
@@ -52,11 +42,19 @@ export function RecentSignupsTable({ users }: { users: AdminUser[] }) {
 
   return (
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-      <div className="border-b border-slate-200 px-6 py-4">
-        <h3 className="text-lg font-bold text-slate-900">Recent Signups</h3>
-        <p className="text-sm text-slate-500">
-          Last 10 landlord registrations.
-        </p>
+      <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-5 py-4">
+        <div>
+          <h3 className="text-base font-bold text-slate-900">Recent signups</h3>
+          <p className="mt-0.5 text-sm text-slate-500">
+            Latest 5 landlord registrations.
+          </p>
+        </div>
+        <Link
+          href="/dashboard/landlords"
+          className="shrink-0 text-sm font-medium text-primary-700 hover:underline"
+        >
+          View all
+        </Link>
       </div>
       <DataTable
         columns={columns}
