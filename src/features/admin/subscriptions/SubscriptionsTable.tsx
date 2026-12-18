@@ -15,7 +15,11 @@ import { SubscriptionDetailSlideOver } from "./SubscriptionDetailSlideOver";
 import { PlanBreakdownChart } from "./PlanBreakdownChart";
 import { ExpiryAlertBanner } from "./ExpiryAlertBanner";
 import { Button } from "@/components/ui/button";
-import { RefreshCw } from "lucide-react";
+import { Plus, RefreshCw } from "lucide-react";
+import {
+  AssignSubscriptionSheet,
+  type AssignTarget,
+} from "./AssignSubscriptionSheet";
 
 function expiringIn7Days(expiresAt: string | null) {
   if (!expiresAt) return false;
@@ -50,6 +54,8 @@ export function SubscriptionsTable() {
 
   const expiringCount = rows.filter((s) => expiringIn7Days(s.expiresAt)).length;
 
+  const [assignOpen, setAssignOpen] = useState(false);
+  const [assignTarget, setAssignTarget] = useState<AssignTarget | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [selected, setSelected] = useState<AdminSubscription | null>(null);
 
@@ -75,38 +81,74 @@ export function SubscriptionsTable() {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Active
-          </p>
-          <p className="mt-1 text-2xl font-extrabold text-slate-900">
-            {counts.active}
-          </p>
-        </div>
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Trial
-          </p>
-          <p className="mt-1 text-2xl font-extrabold text-slate-900">
-            {counts.trial}
-          </p>
-        </div>
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Expired
-          </p>
-          <p className="mt-1 text-2xl font-extrabold text-slate-900">
-            {counts.expired}
-          </p>
-        </div>
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Expiring (7d)
-          </p>
-          <p className="mt-1 text-2xl font-extrabold text-slate-900">
-            {expiringCount}
-          </p>
-        </div>
+        {(
+          [
+            {
+              label: "Active",
+              value: counts.active,
+              filter: "ACTIVE",
+              tone: "border-l-success-600",
+            },
+            {
+              label: "Trial",
+              value: counts.trial,
+              filter: "TRIAL",
+              tone: "border-l-accent-500",
+            },
+            {
+              label: "Expired",
+              value: counts.expired,
+              filter: "EXPIRED",
+              tone: "border-l-danger-600",
+            },
+            {
+              label: "Expiring (7d)",
+              value: expiringCount,
+              filter: null,
+              tone: "border-l-warning-600",
+            },
+          ] as const
+        ).map((card) => {
+          const selected = card.filter !== null && status === card.filter;
+          const body = (
+            <>
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                {card.label}
+              </p>
+              <p className="mt-1 text-2xl font-extrabold text-slate-900">
+                {card.value}
+              </p>
+            </>
+          );
+          const cls = `rounded-lg border border-l-4 bg-white p-4 text-left ${card.tone} ${
+            selected
+              ? "border-primary-500 ring-1 ring-primary-500"
+              : "border-slate-200"
+          }`;
+          return card.filter === null ? (
+            <div key={card.label} className={cls}>
+              {body}
+            </div>
+          ) : (
+            <button
+              key={card.label}
+              type="button"
+              aria-pressed={selected}
+              title={
+                selected
+                  ? "Clear filter"
+                  : `Show ${card.label.toLowerCase()} only`
+              }
+              className={`${cls} transition-colors hover:bg-slate-50`}
+              onClick={() => {
+                setStatus(selected ? "" : card.filter);
+                pagination.reset();
+              }}
+            >
+              {body}
+            </button>
+          );
+        })}
       </div>
 
       <ExpiryAlertBanner count={expiringCount} />
@@ -114,7 +156,7 @@ export function SubscriptionsTable() {
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <div className="rounded-lg border border-slate-200 bg-white p-4">
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[200px_minmax(0,1fr)_auto]">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[200px_minmax(0,1fr)_auto_auto]">
               <OptionSelect
                 value={status}
                 onChange={(e) => {
@@ -123,10 +165,10 @@ export function SubscriptionsTable() {
                 }}
               >
                 <option value="">All status</option>
-                <option value="ACTIVE">ACTIVE</option>
-                <option value="TRIAL">TRIAL</option>
-                <option value="EXPIRED">EXPIRED</option>
-                <option value="CANCELLED">CANCELLED</option>
+                <option value="ACTIVE">Active</option>
+                <option value="TRIAL">Trial</option>
+                <option value="EXPIRED">Expired</option>
+                <option value="CANCELLED">Cancelled</option>
               </OptionSelect>
 
               <input
@@ -151,6 +193,17 @@ export function SubscriptionsTable() {
                   className={`mr-2 h-4 w-4 ${query.isFetching ? "animate-spin" : ""}`}
                 />
                 Refresh
+              </Button>
+
+              <Button
+                type="button"
+                onClick={() => {
+                  setAssignTarget(null);
+                  setAssignOpen(true);
+                }}
+              >
+                <Plus className="mr-2 h-4 w-4" />
+                Add subscription
               </Button>
             </div>
           </div>
@@ -192,6 +245,24 @@ export function SubscriptionsTable() {
         subscription={selected}
         open={detailOpen}
         onClose={() => setDetailOpen(false)}
+        onChangePlan={(s) => {
+          setDetailOpen(false);
+          setAssignTarget({
+            id: s.propertyGroup.id,
+            groupName: s.propertyGroup.groupName,
+            currentPlanId: s.plan.id,
+            currentPlanName: s.plan.name,
+            hasLiveSubscription:
+              s.status !== "EXPIRED" && s.status !== "CANCELLED",
+          });
+          setAssignOpen(true);
+        }}
+      />
+
+      <AssignSubscriptionSheet
+        open={assignOpen}
+        onClose={() => setAssignOpen(false)}
+        initialTarget={assignTarget}
       />
     </div>
   );

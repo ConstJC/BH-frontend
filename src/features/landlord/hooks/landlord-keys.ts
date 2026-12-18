@@ -5,6 +5,8 @@ export const landlordKeys = {
   overview: (pgId: string) => ["landlord", "overview", pgId] as const,
   addons: (pgId: string) => ["landlord", "addons", pgId] as const,
   subscription: (pgId: string) => ["landlord", "subscription", pgId] as const,
+  subscriptionOverview: (pgId: string) =>
+    ["landlord", "subscription", pgId, "overview"] as const,
 
   // Members — org role, used to gate who can edit what
   members: (pgId: string) => ["landlord", "members", pgId] as const,

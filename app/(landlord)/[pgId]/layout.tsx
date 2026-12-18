@@ -1,5 +1,6 @@
 import { PropertyGroupProvider } from "@/hooks/usePropertyGroup";
 import { AppShell } from "@/components/layout/AppShell";
+import { SubscriptionNotice } from "@/features/landlord/subscription/SubscriptionNotice";
 
 export default async function PropertyGroupLayout({
   children,
@@ -12,6 +13,7 @@ export default async function PropertyGroupLayout({
   return (
     <PropertyGroupProvider pgId={pgId}>
       <AppShell pgId={pgId} isAdmin={false} title="BHouse">
+        <SubscriptionNotice pgId={pgId} />
         {children}
       </AppShell>
     </PropertyGroupProvider>
