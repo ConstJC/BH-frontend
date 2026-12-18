@@ -113,6 +113,8 @@ export const createAdminUserSchema = z
       .min(2, "Last name is required")
       .max(50, "Last name is too long"),
     email: z.string().trim().email("Enter a valid email address"),
+    sendInvite: z.boolean(),
+    password: z.string().max(128, "Password is too long").optional(),
     role: z.enum(["ADMIN", "USER"]),
     userType: z.enum(["SYSTEM_ADMIN", "LANDLORD", "TENANT"]),
     isActive: z.boolean(),
@@ -125,6 +127,13 @@ export const createAdminUserSchema = z
     propertyGroup: createAdminUserPropertyGroupSchema.optional(),
   })
   .superRefine((value, ctx) => {
+    if (!value.sendInvite && (value.password ?? "").length < 8) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Password must be at least 8 characters",
+        path: ["password"],
+      });
+    }
     if (value.userType === "LANDLORD" && !value.propertyGroup) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

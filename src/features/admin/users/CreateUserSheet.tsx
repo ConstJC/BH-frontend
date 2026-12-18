@@ -9,6 +9,7 @@ import { SlideOver } from "@/components/common/SlideOver";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/ui/password-input";
 import { useCreateAdminUser } from "@/features/admin/hooks/useAdminUsers";
 import {
   createAdminUserSchema,
@@ -24,6 +25,8 @@ const defaultValues: CreateAdminUserDto = {
   firstName: "",
   lastName: "",
   email: "",
+  sendInvite: true,
+  password: "",
   role: "ADMIN",
   userType: "SYSTEM_ADMIN",
   isActive: true,
@@ -54,6 +57,7 @@ export function CreateUserSheet({ open, onClose }: CreateUserSheetProps) {
   });
 
   const role = useWatch({ control, name: "role" });
+  const sendInvite = useWatch({ control, name: "sendInvite" });
   const userType = useWatch({ control, name: "userType" });
   const propertyGroup = useWatch({ control, name: "propertyGroup" });
 
@@ -83,6 +87,7 @@ export function CreateUserSheet({ open, onClose }: CreateUserSheetProps) {
       lastName: values.lastName.trim(),
       email: values.email.trim().toLowerCase(),
       phone: values.phone?.trim() || undefined,
+      password: values.sendInvite ? undefined : values.password,
       propertyGroup:
         values.userType === "LANDLORD" && values.propertyGroup
           ? {
@@ -104,7 +109,12 @@ export function CreateUserSheet({ open, onClose }: CreateUserSheetProps) {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="firstName">First name</Label>
-            <Input id="firstName" {...register("firstName")} />
+            <Input
+              id="firstName"
+              placeholder="e.g., Juan"
+              autoComplete="off"
+              {...register("firstName")}
+            />
             {errors.firstName && (
               <p className="text-xs text-danger-600">
                 {errors.firstName.message}
@@ -113,7 +123,12 @@ export function CreateUserSheet({ open, onClose }: CreateUserSheetProps) {
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="lastName">Last name</Label>
-            <Input id="lastName" {...register("lastName")} />
+            <Input
+              id="lastName"
+              placeholder="e.g., Dela Cruz"
+              autoComplete="off"
+              {...register("lastName")}
+            />
             {errors.lastName && (
               <p className="text-xs text-danger-600">
                 {errors.lastName.message}
@@ -124,20 +139,86 @@ export function CreateUserSheet({ open, onClose }: CreateUserSheetProps) {
 
         <div className="space-y-1.5">
           <Label htmlFor="email">Email</Label>
-          <Input id="email" type="email" {...register("email")} />
+          <Input
+            id="email"
+            type="email"
+            placeholder="e.g., juan@example.com"
+            autoComplete="off"
+            {...register("email")}
+          />
           {errors.email && (
             <p className="text-xs text-danger-600">{errors.email.message}</p>
           )}
         </div>
 
-        <p className="rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-600">
-          No password needed. We email the user a link to set up and complete
-          their account.
-        </p>
+        <fieldset className="space-y-2">
+          <legend className="mb-1 text-sm font-medium text-slate-700">
+            How should the account be set up?
+          </legend>
+          {[
+            {
+              value: true,
+              title: "Invite by email",
+              hint: "We email a link so the user sets their own password and completes the account.",
+            },
+            {
+              value: false,
+              title: "Create directly",
+              hint: "You choose the password now. No email is sent.",
+            },
+          ].map((option) => (
+            <label
+              key={option.title}
+              className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm ${
+                sendInvite === option.value
+                  ? "border-primary-500 bg-primary-50"
+                  : "border-slate-200"
+              }`}
+            >
+              <input
+                type="radio"
+                name="setupMode"
+                className="mt-0.5 h-4 w-4 text-primary-700"
+                checked={sendInvite === option.value}
+                onChange={() => setValue("sendInvite", option.value)}
+              />
+              <span>
+                <span className="block font-medium text-slate-900">
+                  {option.title}
+                </span>
+                <span className="block text-xs text-slate-600">
+                  {option.hint}
+                </span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+
+        {!sendInvite && (
+          <div className="space-y-1.5">
+            <Label htmlFor="password">Password</Label>
+            <PasswordInput
+              id="password"
+              placeholder="At least 8 characters"
+              autoComplete="new-password"
+              {...register("password")}
+            />
+            {errors.password && (
+              <p className="text-xs text-danger-600">
+                {errors.password.message}
+              </p>
+            )}
+          </div>
+        )}
 
         <div className="space-y-1.5">
           <Label htmlFor="phone">Phone (optional)</Label>
-          <Input id="phone" {...register("phone")} />
+          <Input
+            id="phone"
+            type="tel"
+            placeholder="e.g., +63 917 123 4567"
+            {...register("phone")}
+          />
           {errors.phone && (
             <p className="text-xs text-danger-600">{errors.phone.message}</p>
           )}
@@ -206,6 +287,7 @@ export function CreateUserSheet({ open, onClose }: CreateUserSheetProps) {
               <Label htmlFor="propertyGroup.groupName">Group name</Label>
               <Input
                 id="propertyGroup.groupName"
+                placeholder="e.g., Dela Cruz Rentals"
                 {...register("propertyGroup.groupName")}
               />
               {errors.propertyGroup?.groupName && (
@@ -222,6 +304,7 @@ export function CreateUserSheet({ open, onClose }: CreateUserSheetProps) {
                 </Label>
                 <Input
                   id="propertyGroup.currencyCode"
+                  placeholder="e.g., PHP"
                   {...register("propertyGroup.currencyCode")}
                 />
                 {errors.propertyGroup?.currencyCode && (
@@ -234,6 +317,7 @@ export function CreateUserSheet({ open, onClose }: CreateUserSheetProps) {
                 <Label htmlFor="propertyGroup.timezone">Timezone</Label>
                 <Input
                   id="propertyGroup.timezone"
+                  placeholder="e.g., Asia/Manila"
                   {...register("propertyGroup.timezone")}
                 />
                 {errors.propertyGroup?.timezone && (
