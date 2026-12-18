@@ -117,6 +117,22 @@ export const adminApi = {
       })
       .then((r) => r.data),
 
+  assignSubscription: (data: {
+    propertyGroupId: string;
+    subscriptionPlanId: string;
+    status?: "ACTIVE" | "TRIALING";
+    periodEnd?: string;
+  }) =>
+    apiClient
+      .post<{
+        data: {
+          mode: "created" | "updated";
+          propertyGroupName: string;
+          planName: string;
+        };
+      }>("/admin/subscriptions", data)
+      .then((r) => r.data.data),
+
   getSubscriptionPlans: (filters: SubscriptionPlanFilters) =>
     apiClient
       .get<PaginatedResponse<AdminSubscriptionPlan>>(

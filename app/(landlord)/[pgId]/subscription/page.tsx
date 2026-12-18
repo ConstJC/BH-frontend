@@ -6,6 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { usePropertyGroup } from "@/hooks/usePropertyGroup";
 import { useSubscription } from "@/features/landlord/hooks/useOverviewStats";
 import { toFiniteNumber } from "@/lib/utils";
+import { SubscriptionNotice } from "@/features/landlord/subscription/SubscriptionNotice";
+import { PlanCards } from "@/features/landlord/subscription/PlanCards";
 
 export default function SubscriptionPage() {
   const { pgId, group } = usePropertyGroup();
@@ -62,8 +64,23 @@ export default function SubscriptionPage() {
     <>
       <PageHeader
         title="Subscription"
-        description="Plan access, permissions, and usage"
+        description="Your plan, the plans on offer, and what you use"
       />
+
+      <div className="mt-4">
+        <SubscriptionNotice pgId={pgId} />
+      </div>
+
+      <section id="plans" className="mt-2 scroll-mt-24">
+        <h2 className="mb-4 text-lg font-semibold text-slate-900">
+          Available plans
+        </h2>
+        <PlanCards pgId={pgId} />
+      </section>
+
+      <h2 className="mb-0 mt-10 text-lg font-semibold text-slate-900">
+        Your current plan
+      </h2>
 
       <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>

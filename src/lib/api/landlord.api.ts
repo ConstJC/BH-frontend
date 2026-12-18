@@ -57,6 +57,63 @@ export async function getSubscription(
   return unwrap<PropertyGroupSubscription>(data);
 }
 
+export type SubscriptionState =
+  | "NONE"
+  | "ACTIVE"
+  | "EXPIRING_SOON"
+  | "EXPIRED"
+  | "PAST_DUE";
+
+export interface OfferedPlan {
+  id: string;
+  name: string;
+  tagline: string | null;
+  highlightLabel: string | null;
+  priceAmount: number;
+  compareAtAmount: number | null;
+  currencyCode: string;
+  billingInterval: "MONTHLY" | "ANNUAL" | string;
+  trialDays: number;
+  /** 0 means unlimited. */
+  propertyLimit: number;
+  unitLimit: number;
+  tenantLimit: number;
+  features: string[];
+}
+
+export interface SubscriptionOverview {
+  state: SubscriptionState;
+  daysRemaining: number | null;
+  current: {
+    status: string;
+    planId: string;
+    planName: string;
+    currentPeriodEnd: string;
+    cancelAtPeriodEnd: boolean;
+  } | null;
+  plans: OfferedPlan[];
+}
+
+export async function getSubscriptionOverview(
+  pgId: string,
+): Promise<SubscriptionOverview> {
+  const { data } = await apiClient.get(
+    `/property-groups/${pgId}/subscription/overview`,
+  );
+  return unwrap<SubscriptionOverview>(data);
+}
+
+export async function requestPlan(
+  pgId: string,
+  body: { subscriptionPlanId: string; message?: string },
+): Promise<{ requested: boolean; planName: string }> {
+  const { data } = await apiClient.post(
+    `/property-groups/${pgId}/subscription/request`,
+    body,
+  );
+  return unwrap(data);
+}
+
 export async function getProperties(pgId: string): Promise<Property[]> {
   const { data } = await apiClient.get(`/property-groups/${pgId}/properties`);
   return unwrapList<Property>(data);
@@ -515,6 +572,8 @@ export async function issueInvoice(
 export const landlordApi = {
   getOverviewStats,
   getSubscription,
+  getSubscriptionOverview,
+  requestPlan,
   getProperties,
   getProperty,
   createProperty,
