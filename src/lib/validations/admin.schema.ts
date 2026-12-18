@@ -113,10 +113,6 @@ export const createAdminUserSchema = z
       .min(2, "Last name is required")
       .max(50, "Last name is too long"),
     email: z.string().trim().email("Enter a valid email address"),
-    password: z
-      .string()
-      .min(8, "Password must be at least 8 characters")
-      .max(128, "Password is too long"),
     role: z.enum(["ADMIN", "USER"]),
     userType: z.enum(["SYSTEM_ADMIN", "LANDLORD", "TENANT"]),
     isActive: z.boolean(),

@@ -24,7 +24,6 @@ const defaultValues: CreateAdminUserDto = {
   firstName: "",
   lastName: "",
   email: "",
-  password: "",
   role: "ADMIN",
   userType: "SYSTEM_ADMIN",
   isActive: true,
@@ -131,13 +130,10 @@ export function CreateUserSheet({ open, onClose }: CreateUserSheetProps) {
           )}
         </div>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="password">Password</Label>
-          <Input id="password" type="password" {...register("password")} />
-          {errors.password && (
-            <p className="text-xs text-danger-600">{errors.password.message}</p>
-          )}
-        </div>
+        <p className="rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-600">
+          No password needed. We email the user a link to set up and complete
+          their account.
+        </p>
 
         <div className="space-y-1.5">
           <Label htmlFor="phone">Phone (optional)</Label>

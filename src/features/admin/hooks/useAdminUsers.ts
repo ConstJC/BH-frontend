@@ -58,12 +58,18 @@ export function useCreateAdminUser() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: CreateAdminUserDto) => adminApi.createUser(data),
-    onSuccess: (_, vars) => {
+    onSuccess: (created: { inviteEmailSent?: boolean }, vars) => {
       qc.invalidateQueries({ queryKey: adminUserKeys.all() });
       if (vars.userType === "LANDLORD") {
         qc.invalidateQueries({ queryKey: ["adminPropertyGroups"] });
       }
-      toast.success("User created successfully");
+      if (created?.inviteEmailSent === false) {
+        toast.warning(
+          "User created, but the setup email could not be sent. Use Resend invite.",
+        );
+      } else {
+        toast.success("User created. A setup email was sent.");
+      }
     },
     onError: (err: Error) =>
       toast.error(err.message || "Failed to create user"),
