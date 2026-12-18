@@ -61,6 +61,12 @@ export function CreateUserSheet({ open, onClose }: CreateUserSheetProps) {
   const userType = useWatch({ control, name: "userType" });
   const propertyGroup = useWatch({ control, name: "propertyGroup" });
 
+  // A system admin must have the ADMIN role and everyone else USER; any other
+  // pairing makes an account every screen refuses.
+  useEffect(() => {
+    setValue("role", userType === "SYSTEM_ADMIN" ? "ADMIN" : "USER");
+  }, [userType, setValue]);
+
   useEffect(() => {
     if (userType === "LANDLORD" && !propertyGroup) {
       setValue("propertyGroup", {
