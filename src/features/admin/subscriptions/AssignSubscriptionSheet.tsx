@@ -35,6 +35,12 @@ const STATUS_OPTIONS = [
   { value: "TRIALING", label: "Trial" },
 ] as const;
 
+/** Billed months for a term ending on `end` (yyyy-mm-dd): 30-day blocks, rounded up, at least 1. */
+function billedMonths(end: string) {
+  const days = (new Date(end).getTime() - Date.now()) / (24 * 60 * 60 * 1000);
+  return Math.max(1, Math.ceil(days / 30));
+}
+
 function monthsFromToday(months: number) {
   const d = new Date();
   d.setMonth(d.getMonth() + months);
@@ -91,6 +97,10 @@ function AssignForm({
 
   const selectedPlan = activePlans.find((p) => p.id === planId);
   const changing = !!target?.hasLiveSubscription;
+  // Terms we can price: an explicit end date, or a new subscription's default month.
+  const months = periodEnd ? billedMonths(periodEnd) : changing ? null : 1;
+  const monthly = Number(selectedPlan?.priceAmount ?? 0);
+  const total = months === null ? null : monthly * months;
   // Tomorrow, as a yyyy-mm-dd string, so the date picker blocks past dates.
   const [minDate] = useState(() =>
     new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
@@ -331,6 +341,35 @@ function AssignForm({
                   ? "Unchanged"
                   : "1 month from today"}
             </dd>
+          </div>
+          <div className="mt-2 border-t border-primary-200 pt-2">
+            {months !== null && (
+              <div className="flex justify-between gap-3 text-slate-600">
+                <dt>
+                  {formatCurrency(monthly, "PHP")} × {months}{" "}
+                  {months === 1 ? "month" : "months"}
+                </dt>
+                <dd>{formatCurrency(monthly * months, "PHP")}</dd>
+              </div>
+            )}
+            {status === "TRIALING" && total !== null && (
+              <div className="flex justify-between gap-3 text-slate-600">
+                <dt>Trial discount</dt>
+                <dd>−{formatCurrency(total, "PHP")}</dd>
+              </div>
+            )}
+            <div className="mt-1 flex justify-between gap-3 text-base font-semibold text-slate-900">
+              <dt>Total to pay</dt>
+              <dd>
+                {total === null
+                  ? "Set an end date"
+                  : formatCurrency(status === "TRIALING" ? 0 : total, "PHP")}
+              </dd>
+            </div>
+            <p className="mt-1 text-xs text-slate-500">
+              Estimate at the monthly rate. Saving does not create an invoice or
+              charge the organization.
+            </p>
           </div>
         </dl>
       )}
