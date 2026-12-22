@@ -66,7 +66,7 @@ export async function forgotPassword(
 }
 
 export async function resetPassword(
-  dto: ResetPasswordDto,
+  dto: Omit<ResetPasswordDto, "confirmPassword">,
 ): Promise<{ message: string }> {
   const { data } = await authHttp.post<{ data: { message: string } }>(
     API_ENDPOINTS.AUTH.RESET_PASSWORD,

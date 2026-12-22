@@ -1,3 +1,4 @@
+import { BrandLogo } from "@/components/common/BrandLogo";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -33,7 +34,11 @@ export default async function PortalLayout({
     <div className="min-h-screen bg-slate-50">
       <header className="sticky top-0 z-10 border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
-          <Link href="/portal" className="text-base font-semibold text-slate-900">
+          <Link
+            href="/portal"
+            className="inline-flex items-center gap-2 text-base font-semibold text-slate-900"
+          >
+            <BrandLogo className="h-8" priority />
             BHouse
           </Link>
           <SignOutButton />

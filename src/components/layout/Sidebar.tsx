@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandLogo } from "@/components/common/BrandLogo";
 import { useEffect, useState } from "react";
 import type { ComponentType } from "react";
 import Link from "next/link";
@@ -239,12 +240,10 @@ export function Sidebar({
               open ? "justify-start" : "justify-center",
             )}
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-600 text-white shadow-lg shadow-primary-900/40">
-              <span className="text-base font-semibold">BH</span>
-            </div>
+            <BrandLogo tone="white" className="h-10" priority />
             {open && (
               <div>
-                <p className="text-sm font-extrabold tracking-tight text-white">
+                <p className="text-sm font-extrabold tracking-tight text-white pt-2">
                   BHouse
                 </p>
                 <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-primary-100/80">

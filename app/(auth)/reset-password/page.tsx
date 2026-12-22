@@ -13,7 +13,7 @@ export default function ResetPasswordPage() {
             Set new password
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Use the token from your email
+            Choose a new password for your account
           </p>
         </div>
         <Suspense

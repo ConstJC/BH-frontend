@@ -23,13 +23,17 @@ export function ResetPasswordForm() {
     formState: { errors },
   } = useForm<ResetPasswordDto>({
     resolver: zodResolver(resetPasswordSchema),
-    defaultValues: { token: tokenFromUrl, newPassword: "" },
+    defaultValues: {
+      token: tokenFromUrl,
+      newPassword: "",
+      confirmPassword: "",
+    },
   });
 
   async function onSubmit(data: ResetPasswordDto) {
     setLoading(true);
     try {
-      await resetPassword(data);
+      await resetPassword({ token: data.token, newPassword: data.newPassword });
       toast.success("Password reset. You can sign in now.");
       router.push("/login");
       router.refresh();
@@ -48,21 +52,17 @@ export function ResetPasswordForm() {
   const primaryBtnClass =
     "w-full rounded-md bg-primary-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:pointer-events-none disabled:opacity-50";
 
+  if (!tokenFromUrl) {
+    return (
+      <p className="text-center text-sm text-danger-600">
+        This link is invalid or incomplete. Please use the link from your email
+        or request a new one.
+      </p>
+    );
+  }
+
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <div>
-        <label htmlFor="token" className={labelClass}>
-          Token
-        </label>
-        <input
-          id="token"
-          type="text"
-          autoComplete="one-time-code"
-          className={inputClass + " font-mono"}
-          {...register("token")}
-        />
-        {errors.token && <p className={errorClass}>{errors.token.message}</p>}
-      </div>
       <div>
         <label htmlFor="newPassword" className={labelClass}>
           New password
@@ -76,6 +76,21 @@ export function ResetPasswordForm() {
         />
         {errors.newPassword && (
           <p className={errorClass}>{errors.newPassword.message}</p>
+        )}
+      </div>
+      <div>
+        <label htmlFor="confirmPassword" className={labelClass}>
+          Confirm new password
+        </label>
+        <input
+          id="confirmPassword"
+          type="password"
+          autoComplete="new-password"
+          className={inputClass}
+          {...register("confirmPassword")}
+        />
+        {errors.confirmPassword && (
+          <p className={errorClass}>{errors.confirmPassword.message}</p>
         )}
       </div>
       <button type="submit" disabled={loading} className={primaryBtnClass}>

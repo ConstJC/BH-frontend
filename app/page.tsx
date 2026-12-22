@@ -1,3 +1,4 @@
+import { BrandLogo } from "@/components/common/BrandLogo";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -57,8 +58,9 @@ export default async function Home() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-100">
         <div className="mx-4 max-w-md rounded-lg bg-white p-8 shadow">
-          <h1 className="text-2xl font-semibold text-slate-900">BHouse</h1>
-          <p className="mt-2 text-slate-600">
+          <h1 className="sr-only">BHouse</h1>
+          <BrandLogo variant="full" className="mx-auto h-28" priority />
+          <p className="mt-4 text-center text-slate-600">
             Sign in to manage your properties, tenants, and payments.
           </p>
           <div className="mt-6 flex gap-3">
