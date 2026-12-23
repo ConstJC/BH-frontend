@@ -1,7 +1,8 @@
+import { BrandLogo } from "@/components/common/BrandLogo";
 import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Building2, ShieldCheck, Zap } from "lucide-react";
+import { ShieldCheck, Zap } from "lucide-react";
 
 interface AuthSplitShellProps {
   title: string;
@@ -31,10 +32,8 @@ export function AuthSplitShell({
 
           <div className="relative z-10 flex h-full w-full flex-col justify-between px-12 py-10 xl:px-16 xl:py-14">
             <Link href="/" className="inline-flex w-fit items-center gap-3">
-              <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/20 backdrop-blur">
-                <Building2 className="h-5 w-5" />
-              </span>
-              <span className="text-3xl font-semibold tracking-tight">
+              <BrandLogo tone="white" className="h-14" priority />
+              <span className="text-3xl font-semibold tracking-tight pt-2">
                 BHouse
               </span>
             </Link>
@@ -87,10 +86,8 @@ export function AuthSplitShell({
                 href="/"
                 className="mb-6 inline-flex items-center gap-2 lg:hidden"
               >
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary-700 text-white">
-                  <Building2 className="h-4 w-4" />
-                </span>
-                <span className="text-xl font-semibold text-slate-900">
+                <BrandLogo className="h-10" priority />
+                <span className="text-xl font-semibold text-slate-900 pt-2">
                   BHouse
                 </span>
               </Link>

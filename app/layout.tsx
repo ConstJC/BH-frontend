@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { Providers } from "@/components/providers/Providers";
 import "./globals.css";
@@ -13,6 +13,10 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "BHouse",
   description: "Property and tenant management for landlords",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#146059",
 };
 
 export default function RootLayout({
