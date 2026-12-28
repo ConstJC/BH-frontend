@@ -7,7 +7,10 @@ import type {
   Meter,
   OccupantCount,
   Reading,
+  RecordReadingsResult,
   UtilityAccount,
+  UtilitySetupInput,
+  UtilitySetupResult,
   WorklistMeter,
 } from "@/types/utility.types";
 import { shrinkImage } from "@/lib/image";
@@ -52,6 +55,30 @@ export const utilitiesApi = {
     },
   ) => post(`${org(pgId)}/meters/${meterId}/replace`, body),
 
+  /** Accounts, room meters and billed rooms for the whole grid, all or nothing. */
+  setup: (pgId: string, propertyId: string, body: UtilitySetupInput) =>
+    post<UtilitySetupResult>(
+      `${org(pgId)}/properties/${propertyId}/utility-setup`,
+      body,
+    ),
+  /** A table of readings; charges are refreshed (and, if safe, finalized). */
+  recordReadings: (
+    pgId: string,
+    propertyId: string,
+    body: {
+      readingDate: string;
+      readings: Array<{
+        meterId: string;
+        currentReading: string;
+        photoKey?: string;
+      }>;
+    },
+  ) =>
+    post<RecordReadingsResult>(
+      `${org(pgId)}/properties/${propertyId}/readings/batch`,
+      body,
+    ),
+
   worklist: (pgId: string, propertyId: string) =>
     get<WorklistMeter[]>(`${org(pgId)}/readings/worklist`, { propertyId }),
   readings: (pgId: string, meterId: string) =>
@@ -82,7 +109,7 @@ export const utilitiesApi = {
     body: {
       addonCatalogId: string;
       name: string;
-      tariffRate: string;
+      tariffRate?: string;
       autoFinalize: boolean;
     },
   ) => post(`${org(pgId)}/properties/${propertyId}/utility-accounts`, body),
@@ -92,6 +119,9 @@ export const utilitiesApi = {
     body: { version: number; tariffRate?: string; autoFinalize?: boolean },
   ) {
     await apiClient.patch(`${org(pgId)}/utility-accounts/${accountId}`, body);
+  },
+  async removeAccount(pgId: string, accountId: string) {
+    await apiClient.delete(`${org(pgId)}/utility-accounts/${accountId}`);
   },
   members: (pgId: string, accountId: string) =>
     get<AccountMember[]>(`${org(pgId)}/utility-accounts/${accountId}/members`),

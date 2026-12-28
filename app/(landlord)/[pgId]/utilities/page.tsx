@@ -13,8 +13,11 @@ import { Field } from "@/features/landlord/utilities/fields";
 import { ReadingsTab } from "@/features/landlord/utilities/ReadingsTab";
 import { ChargesTab } from "@/features/landlord/utilities/ChargesTab";
 import { SetupTab } from "@/features/landlord/utilities/SetupTab";
+import { ThisMonthTab } from "@/features/landlord/utilities/ThisMonthTab";
+import { QuickSetup } from "@/features/landlord/utilities/QuickSetup";
 
-type Tab = "readings" | "charges" | "setup";
+type Tab = "month" | "setup" | "advanced";
+type AdvancedTab = "readings" | "charges" | "setup";
 
 export default function UtilitiesPage({
   params,
@@ -25,21 +28,32 @@ export default function UtilitiesPage({
   const { data: properties, isLoading } = useProperties(pgId);
   const role = useMyOrgRole(pgId);
   const [picked, setPicked] = useState("");
-  const [tab, setTab] = useState<Tab>("readings");
+  const [tab, setTab] = useState<Tab>("month");
+  const [advanced, setAdvanced] = useState<AdvancedTab>("readings");
   const propertyId = picked || properties?.[0]?.id || "";
   const canManage = role === "OWNER" || role === "ADMIN";
 
+  // Staff only read meters; everything else is for the owner and admins.
   const tabs: Array<{ key: Tab; label: string }> = [
+    { key: "month", label: "This month" },
+    ...(canManage
+      ? [
+          { key: "setup" as const, label: "Set up" },
+          { key: "advanced" as const, label: "Advanced" },
+        ]
+      : []),
+  ];
+  const advancedTabs: Array<{ key: AdvancedTab; label: string }> = [
     { key: "readings", label: "Readings" },
     { key: "charges", label: "Charges" },
-    ...(canManage ? [{ key: "setup" as const, label: "Setup" }] : []),
+    { key: "setup", label: "Rooms and rates" },
   ];
 
   return (
     <>
       <PageHeader
         title="Utilities"
-        description="Read room meters, review the charges, and bill them with rent."
+        description="Each month: read the meters, check the charges, bill them with rent."
       />
 
       <div className="mt-6 max-w-5xl space-y-4">
@@ -85,19 +99,61 @@ export default function UtilitiesPage({
               </div>
 
               {/* Keyed by property so half-typed values never cross over. */}
-              <div key={propertyId}>
-                {tab === "readings" && (
-                  <ReadingsTab
+              <div key={propertyId} className="space-y-4">
+                {tab === "month" && (
+                  <ThisMonthTab
                     pgId={pgId}
                     propertyId={propertyId}
                     canManage={canManage}
+                    role={role}
+                    onSetup={() => setTab("setup")}
+                    onAdvanced={() => {
+                      setAdvanced("charges");
+                      setTab("advanced");
+                    }}
                   />
                 )}
-                {tab === "charges" && (
-                  <ChargesTab pgId={pgId} propertyId={propertyId} role={role} />
-                )}
                 {tab === "setup" && canManage && (
-                  <SetupTab pgId={pgId} propertyId={propertyId} />
+                  <QuickSetup
+                    pgId={pgId}
+                    propertyId={propertyId}
+                    onDone={() => setTab("month")}
+                  />
+                )}
+                {tab === "advanced" && canManage && (
+                  <>
+                    <div className="flex flex-wrap gap-2">
+                      {advancedTabs.map((item) => (
+                        <Button
+                          key={item.key}
+                          size="sm"
+                          variant={
+                            advanced === item.key ? "default" : "outline"
+                          }
+                          onClick={() => setAdvanced(item.key)}
+                        >
+                          {item.label}
+                        </Button>
+                      ))}
+                    </div>
+                    {advanced === "readings" && (
+                      <ReadingsTab
+                        pgId={pgId}
+                        propertyId={propertyId}
+                        canManage={canManage}
+                      />
+                    )}
+                    {advanced === "charges" && (
+                      <ChargesTab
+                        pgId={pgId}
+                        propertyId={propertyId}
+                        role={role}
+                      />
+                    )}
+                    {advanced === "setup" && (
+                      <SetupTab pgId={pgId} propertyId={propertyId} />
+                    )}
+                  </>
                 )}
               </div>
             </>

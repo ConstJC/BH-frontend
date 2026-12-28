@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { utilitiesApi } from "@/lib/api/utilities.api";
 import { formatPeso, todayLocalISO } from "@/lib/utils";
 import { useAddonCatalog } from "@/features/landlord/hooks/useAddons";
@@ -127,7 +128,10 @@ function AccountRow({
   pgId: string;
   account: UtilityAccount;
 }) {
-  const [rate, setRate] = useState(String(Number(account.tariffRate)));
+  const [rate, setRate] = useState(
+    account.tariffRate ? String(Number(account.tariffRate)) : "",
+  );
+  const [confirming, setConfirming] = useState(false);
   const { run, pending } = useUtilityAction(pgId);
   const update = (body: { tariffRate?: string; autoFinalize?: boolean }) =>
     void run(
@@ -175,6 +179,29 @@ function AccountRow({
         />
         Finalize automatically on billing run when there are no warnings
       </label>
+      <Button
+        type="button"
+        variant="ghost"
+        className="ml-auto text-danger-600"
+        disabled={pending}
+        onClick={() => setConfirming(true)}
+      >
+        Remove
+      </Button>
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title={`Remove the ${account.name} account?`}
+        description="Its rate, room selection and draft charges are removed. Meters, readings and finalized charges are kept."
+        confirmLabel="Remove"
+        variant="destructive"
+        onConfirm={async () => {
+          await run(
+            () => utilitiesApi.removeAccount(pgId, account.id),
+            "Account removed",
+          );
+        }}
+      />
     </form>
   );
 }
@@ -220,7 +247,7 @@ function NewAccount({
           required
           onChange={(event) => setCatalogId(event.target.value)}
         >
-          <option value="">Choose…</option>
+          <option value="">Choose utility</option>
           {metered.map((entry) => (
             <option key={entry.id} value={entry.id}>
               {entry.name}
@@ -293,7 +320,7 @@ function NewMeter({
           required
           onChange={(event) => setUnitId(event.target.value)}
         >
-          <option value="">Choose…</option>
+          <option value="">Choose room</option>
           {units.map((unit) => (
             <option key={unit.id} value={unit.id}>
               {unit.unitName}
@@ -307,7 +334,7 @@ function NewMeter({
           required
           onChange={(event) => setCatalogId(event.target.value)}
         >
-          <option value="">Choose…</option>
+          <option value="">Choose utility</option>
           {metered.map((entry) => (
             <option key={entry.id} value={entry.id}>
               {entry.name}
@@ -457,7 +484,8 @@ function Rooms({
   return (
     <div>
       <h3 className="mb-2 text-sm font-semibold text-slate-900">
-        {account.name} · {formatPeso(account.tariffRate)}
+        {account.name} ·{" "}
+        {account.tariffRate ? formatPeso(account.tariffRate) : "rate not set"}
       </h3>
       {rooms.length === 0 ? (
         <p className="text-sm text-slate-500">

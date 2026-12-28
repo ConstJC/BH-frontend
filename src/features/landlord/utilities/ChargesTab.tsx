@@ -99,7 +99,8 @@ function AccountRuns({
           <CardTitle className="text-lg">
             {account.name}
             <span className="ml-2 text-sm font-normal text-slate-500">
-              {formatPeso(account.tariffRate)} per{" "}
+              {account.tariffRate ? formatPeso(account.tariffRate) : "Rate not set"}{" "}
+              per{" "}
               {account.addonCatalog.unitOfMeasure ?? "unit"}
             </span>
           </CardTitle>

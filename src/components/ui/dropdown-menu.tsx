@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 
 interface DropdownMenuProps {
@@ -68,12 +69,28 @@ const DropdownMenuContent = ({
 }) => {
   const { isOpen, setIsOpen, containerRef } =
     React.useContext(DropdownMenuContext);
+  const panelRef = React.useRef<HTMLDivElement>(null);
+
+  // Portalled and fixed, so a table's overflow can't clip it. Placed under the
+  // trigger, or above it when there is no room below.
+  React.useLayoutEffect(() => {
+    const trigger = containerRef.current;
+    const panel = panelRef.current;
+    if (!isOpen || !trigger || !panel) return;
+    const rect = trigger.getBoundingClientRect();
+    const { offsetWidth: width, offsetHeight: height } = panel;
+    const fitsBelow = rect.bottom + height + 8 <= window.innerHeight;
+    const left = align === "end" ? rect.right - width : rect.left;
+    panel.style.top = `${fitsBelow ? rect.bottom + 8 : Math.max(8, rect.top - height - 8)}px`;
+    panel.style.left = `${Math.max(8, Math.min(left, window.innerWidth - width - 8))}px`;
+  }, [isOpen, align, containerRef]);
 
   React.useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as Node;
       if (
-        containerRef.current &&
-        !containerRef.current.contains(event.target as Node)
+        !containerRef.current?.contains(target) &&
+        !panelRef.current?.contains(target)
       ) {
         setIsOpen(false);
       }
@@ -85,30 +102,38 @@ const DropdownMenuContent = ({
       }
     };
 
+    // A fixed panel doesn't follow its trigger, so close instead.
+    const close = () => setIsOpen(false);
+
     if (isOpen) {
       document.addEventListener("mousedown", handleClickOutside);
       document.addEventListener("keydown", handleEscape);
+      window.addEventListener("resize", close);
+      window.addEventListener("scroll", close, true);
     }
 
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
       document.removeEventListener("keydown", handleEscape);
+      window.removeEventListener("resize", close);
+      window.removeEventListener("scroll", close, true);
     };
   }, [isOpen, setIsOpen, containerRef]);
 
   if (!isOpen) return null;
 
-  return (
+  return createPortal(
     <div
+      ref={panelRef}
       role="menu"
       className={cn(
-        "absolute z-50 mt-2 w-56 rounded-md border border-slate-200 bg-white p-1 shadow-lg",
-        align === "end" ? "right-0" : "left-0",
+        "fixed z-[70] w-56 rounded-md border border-slate-200 bg-white p-1 text-left shadow-lg",
         className,
       )}
     >
       {children}
-    </div>
+    </div>,
+    document.body,
   );
 };
 

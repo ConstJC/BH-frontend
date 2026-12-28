@@ -42,12 +42,15 @@ export interface Reading {
 export interface WorklistMeter extends Meter {
   lastReading: Reading | null;
   readThisMonth: boolean;
+  /** Typical use per reading, to spot a typo; null before there is history. */
+  recentUsageAverage: string | null;
 }
 
 export interface UtilityAccount {
   id: string;
   name: string;
-  tariffRate: string;
+  /** Null when the rate is entered from the provider's bill each month. */
+  tariffRate: string | null;
   autoFinalize: boolean;
   isActive: boolean;
   version: number;
@@ -119,4 +122,54 @@ export interface AssignedAddon {
     billingType: "FLAT_FEE" | "METERED" | "FIXED_AMENITY";
     defaultRate: string | null;
   };
+}
+
+export interface UtilitySetupInput {
+  installedAt: string;
+  utilities: Array<{
+    addonCatalogId: string;
+    /** Left out to enter the rate each month. */
+    tariffRate?: string;
+    autoFinalize: boolean;
+    rooms: Array<{ unitId: string; initialReading: string }>;
+  }>;
+}
+
+export interface UtilitySetupResult {
+  utilities: Array<{
+    addonCatalogId: string;
+    accountId: string;
+    accountCreated: boolean;
+    metersCreated: number;
+    roomsBilled: number;
+  }>;
+}
+
+export type BatchReadingResult =
+  | {
+      meterId: string;
+      addonCatalogId: string;
+      ok: true;
+      readingId: string;
+      usage: string;
+      highUsage: boolean;
+    }
+  | { meterId: string; ok: false; code: string; message: string };
+
+export type SettleStatus =
+  | "FINALIZED"
+  | "REVIEW"
+  | "INCOMPLETE"
+  | "RATE_NEEDED"
+  | "NOTHING_TO_CHARGE"
+  | "ERROR";
+
+export interface RecordReadingsResult {
+  readings: BatchReadingResult[];
+  charges: Array<{
+    accountId: string;
+    name: string;
+    status: SettleStatus;
+    runId?: string;
+  }>;
 }

@@ -133,7 +133,7 @@ export function UnitAddonsCard({
                 required
                 onChange={(event) => setCatalogId(event.target.value)}
               >
-                <option value="">Choose…</option>
+                <option value="">Choose add-on</option>
                 {choices.map((entry) => (
                   <option key={entry.id} value={entry.id}>
                     {entry.name}
