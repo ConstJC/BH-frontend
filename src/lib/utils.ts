@@ -45,10 +45,36 @@ export function formatDate(date: Date | string): string {
   }).format(new Date(date));
 }
 
+/**
+ * A date range as people read it: earlier day first, the year shown once.
+ *
+ *   Nov 25 – Dec 28, 2026          same year
+ *   Dec 28, 2026 – Jan 3, 2027     across years
+ *   Dec 28, 2026                   a single day
+ *
+ * The ends are put in order, because some periods are stored the other way
+ * round (the deposit-and-advance invoice runs from the day it was written to
+ * a move-in date that may be earlier). Dates are calendar days stored at UTC
+ * midnight, so they are read in UTC to avoid sliding a day in other time zones.
+ */
 export function formatPeriod(start: Date | string, end: Date | string): string {
-  const s = new Date(start);
-  const e = new Date(end);
-  return `${formatDate(s)} – ${formatDate(e)}`;
+  let from = new Date(start);
+  let to = new Date(end);
+  if (from.getTime() > to.getTime()) [from, to] = [to, from];
+
+  const part = (date: Date, withYear: boolean) =>
+    new Intl.DateTimeFormat("en-PH", {
+      month: "short",
+      day: "numeric",
+      ...(withYear ? { year: "numeric" } : {}),
+      timeZone: "UTC",
+    }).format(date);
+
+  if (from.getTime() === to.getTime()) return part(to, true);
+  if (from.getUTCFullYear() === to.getUTCFullYear()) {
+    return `${part(from, false)} – ${part(to, true)}`;
+  }
+  return `${part(from, true)} – ${part(to, true)}`;
 }
 
 export function toFiniteNumber(value: unknown, fallback = 0): number {
@@ -124,4 +150,16 @@ export function formatLimitCount(
 ): string {
   if (!limit) return `Unlimited ${plural}`;
   return `${limit} ${limit === 1 ? singular : plural}`;
+}
+
+/** Select a field's whole value on focus, so typing replaces it instead of appending. */
+export function selectAll(event: { target: { select: () => void } }) {
+  event.target.select();
+}
+
+/** "0450" -> "450", "" stays "". Leaves anything that is not a number alone. */
+export function tidyAmount(value: string): string {
+  const text = value.trim();
+  if (text === "" || !Number.isFinite(Number(text))) return value;
+  return String(Number(text));
 }

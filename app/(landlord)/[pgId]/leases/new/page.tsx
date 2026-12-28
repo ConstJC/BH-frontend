@@ -18,7 +18,13 @@ import { EmptyState } from "@/components/common/EmptyState";
 import { FileText, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import type { LeaseType, Tenant } from "@/types/domain.types";
-import { formatPeso, todayLocalISO, toFiniteNumber } from "@/lib/utils";
+import {
+  formatPeso,
+  selectAll,
+  tidyAmount,
+  todayLocalISO,
+  toFiniteNumber,
+} from "@/lib/utils";
 import { SearchSelect } from "@/components/ui/search-select";
 
 const leaseTypeOptions: Array<{ value: LeaseType; label: string }> = [
@@ -57,7 +63,9 @@ export default function NewLeasePage() {
     () =>
       (units ?? []).filter((unit) =>
         unit.occupancyMode === "SLOTTED"
-          ? ["AVAILABLE", "PARTIALLY_OCCUPIED", "RESERVED"].includes(unit.status)
+          ? ["AVAILABLE", "PARTIALLY_OCCUPIED", "RESERVED"].includes(
+              unit.status,
+            )
           : unit.status === "AVAILABLE",
       ),
     [units],
@@ -101,8 +109,9 @@ export default function NewLeasePage() {
   const [startDate, setStartDate] = useState(today);
   const [endDate, setEndDate] = useState("");
   const [moveInDate, setMoveInDate] = useState(today);
-  const [rentAmount, setRentAmount] = useState("");
-  const [securityDeposit, setSecurityDeposit] = useState("");
+  // null = untouched: show the unit's price. "" = the user cleared the box.
+  const [rentAmount, setRentAmount] = useState<string | null>(null);
+  const [securityDeposit, setSecurityDeposit] = useState<string | null>(null);
   const [billingDay, setBillingDay] = useState("1");
   const [advanceMonths, setAdvanceMonths] = useState("1");
   const [gracePeriodDays, setGracePeriodDays] = useState("3");
@@ -139,8 +148,8 @@ export default function NewLeasePage() {
         toFiniteNumber(selectedSlot?.monthlyRent ?? selectedUnit.monthlyRent),
       )
     : "";
-  const resolvedRentAmount = rentAmount || defaultRent;
-  const resolvedSecurityDeposit = securityDeposit || defaultRent;
+  const resolvedRentAmount = rentAmount ?? defaultRent;
+  const resolvedSecurityDeposit = securityDeposit ?? defaultRent;
 
   function onUnitChange(nextUnitId: string) {
     setUnitId(nextUnitId);
@@ -216,11 +225,19 @@ export default function NewLeasePage() {
       toast.error("Tenant and unit are required.");
       return;
     }
-    if (!Number.isFinite(rentAmountValue) || rentAmountValue < 0) {
+    if (
+      resolvedRentAmount.trim() === "" ||
+      !Number.isFinite(rentAmountValue) ||
+      rentAmountValue < 0
+    ) {
       toast.error("Rent amount must be a valid non-negative amount.");
       return;
     }
-    if (!Number.isFinite(securityDepositValue) || securityDepositValue < 0) {
+    if (
+      resolvedSecurityDeposit.trim() === "" ||
+      !Number.isFinite(securityDepositValue) ||
+      securityDepositValue < 0
+    ) {
       toast.error("Security deposit must be a valid non-negative amount.");
       return;
     }
@@ -603,8 +620,8 @@ export default function NewLeasePage() {
                 />
                 <p className="text-xs text-slate-500">
                   Leave blank for an open-ended lease. A lease with no end date
-                  never expires on its own and keeps billing until you
-                  terminate it.
+                  never expires on its own and keeps billing until you terminate
+                  it.
                 </p>
               </div>
 
@@ -639,8 +656,11 @@ export default function NewLeasePage() {
                   type="number"
                   min={0}
                   step="0.01"
+                  inputMode="decimal"
                   value={resolvedRentAmount}
+                  onFocus={selectAll}
                   onChange={(event) => setRentAmount(event.target.value)}
+                  onBlur={() => setRentAmount(tidyAmount(resolvedRentAmount))}
                   required
                 />
               </div>
@@ -657,8 +677,13 @@ export default function NewLeasePage() {
                   type="number"
                   min={0}
                   step="0.01"
+                  inputMode="decimal"
                   value={resolvedSecurityDeposit}
+                  onFocus={selectAll}
                   onChange={(event) => setSecurityDeposit(event.target.value)}
+                  onBlur={() =>
+                    setSecurityDeposit(tidyAmount(resolvedSecurityDeposit))
+                  }
                   required
                 />
               </div>
@@ -677,6 +702,7 @@ export default function NewLeasePage() {
                   max={31}
                   step={1}
                   value={billingDay}
+                  onFocus={selectAll}
                   onChange={(event) => setBillingDay(event.target.value)}
                   required
                 />
@@ -695,6 +721,7 @@ export default function NewLeasePage() {
                   min={0}
                   step={1}
                   value={advanceMonths}
+                  onFocus={selectAll}
                   onChange={(event) => setAdvanceMonths(event.target.value)}
                   required
                 />
@@ -713,6 +740,7 @@ export default function NewLeasePage() {
                   min={0}
                   step={1}
                   value={gracePeriodDays}
+                  onFocus={selectAll}
                   onChange={(event) => setGracePeriodDays(event.target.value)}
                   required
                 />

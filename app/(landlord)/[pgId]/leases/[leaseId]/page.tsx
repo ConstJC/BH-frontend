@@ -7,6 +7,7 @@ import {
   Calendar,
   DollarSign,
   Home,
+  Pencil,
   RefreshCw,
   User,
   Wallet,
@@ -29,8 +30,13 @@ import {
   LeaseTransitionPanel,
   TRANSITION_COPY,
 } from "@/features/landlord/leases/LeaseTransitionPanel";
+import {
+  EDITABLE_LEASE_STATUSES,
+  EditLeasePanel,
+} from "@/features/landlord/leases/EditLeasePanel";
+import { useMyOrgRole } from "@/features/landlord/hooks/useMembers";
 import { OccupantsCard } from "@/features/landlord/utilities/OccupantsCard";
-import { formatPeso, toDateOrNull } from "@/lib/utils";
+import { formatPeriod, formatPeso, toDateOrNull } from "@/lib/utils";
 import type { LeaseTransition } from "@/types/domain.types";
 
 const DATE = "MMM dd, yyyy";
@@ -61,9 +67,16 @@ export default function LeaseDetailPage({
   params: Promise<{ pgId: string; leaseId: string }>;
 }) {
   const { pgId, leaseId } = use(params);
-  const { data: lease, isLoading, isFetching, refetch } = useLease(pgId, leaseId);
+  const {
+    data: lease,
+    isLoading,
+    isFetching,
+    refetch,
+  } = useLease(pgId, leaseId);
   const router = useRouter();
   const [transition, setTransition] = useState<LeaseTransition | null>(null);
+  const [editing, setEditing] = useState(false);
+  const role = useMyOrgRole(pgId);
   // There is no invoice detail route, so lines expand in place. They already
   // travel with the lease payload — a click costs nothing.
   const [openInvoiceId, setOpenInvoiceId] = useState<string | null>(null);
@@ -91,7 +104,10 @@ export default function LeaseDetailPage({
         <PageHeader title="Lease Not Found" />
         <div className="mt-6 rounded-lg border border-slate-200 bg-white py-12 text-center">
           <p className="text-slate-500">Lease not found.</p>
-          <Button onClick={() => router.push(`/${pgId}/leases`)} className="mt-4">
+          <Button
+            onClick={() => router.push(`/${pgId}/leases`)}
+            className="mt-4"
+          >
             Back to Leases
           </Button>
         </div>
@@ -109,6 +125,9 @@ export default function LeaseDetailPage({
   const depositLedger = lease.depositLedger ?? [];
   const currentRent = rentSchedule.find((entry) => !entry.effectiveUntil);
   const closeBlocked = actions.includes("close") && depositBalance !== 0;
+  const canEdit =
+    (role === "OWNER" || role === "ADMIN") &&
+    EDITABLE_LEASE_STATUSES.includes(lease.status);
 
   return (
     <>
@@ -124,13 +143,25 @@ export default function LeaseDetailPage({
                 key={action}
                 type="button"
                 variant={
-                  TRANSITION_COPY[action].destructive ? "destructive" : "default"
+                  TRANSITION_COPY[action].destructive
+                    ? "destructive"
+                    : "default"
                 }
                 onClick={() => setTransition(action)}
               >
                 {TRANSITION_COPY[action].label}
               </Button>
             ))}
+            {canEdit && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setEditing(true)}
+              >
+                <Pencil className="mr-2 h-4 w-4" />
+                Edit
+              </Button>
+            )}
             <Button
               type="button"
               variant="outline"
@@ -142,7 +173,10 @@ export default function LeaseDetailPage({
               />
               Refresh
             </Button>
-            <Button variant="outline" onClick={() => router.push(`/${pgId}/leases`)}>
+            <Button
+              variant="outline"
+              onClick={() => router.push(`/${pgId}/leases`)}
+            >
               Back
             </Button>
           </div>
@@ -152,7 +186,8 @@ export default function LeaseDetailPage({
       <div className="mt-6 space-y-6">
         {actions.length === 0 && (
           <p className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
-            This lease is in {lease.status}, a terminal state. Nothing follows it.
+            This lease is in {lease.status}, a terminal state. Nothing follows
+            it.
           </p>
         )}
 
@@ -180,16 +215,24 @@ export default function LeaseDetailPage({
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              <Field label="Tenant" icon={<User className="mr-2 h-4 w-4 text-slate-400" />}>
+              <Field
+                label="Tenant"
+                icon={<User className="mr-2 h-4 w-4 text-slate-400" />}
+              >
                 <button
-                  onClick={() => router.push(`/${pgId}/tenants/${lease.tenant.id}`)}
+                  onClick={() =>
+                    router.push(`/${pgId}/tenants/${lease.tenant.id}`)
+                  }
                   className="hover:underline"
                 >
                   {lease.tenant.firstName} {lease.tenant.lastName}
                 </button>
               </Field>
 
-              <Field label="Property & Unit" icon={<Home className="mr-2 h-4 w-4 text-slate-400" />}>
+              <Field
+                label="Property & Unit"
+                icon={<Home className="mr-2 h-4 w-4 text-slate-400" />}
+              >
                 <button
                   onClick={() =>
                     router.push(`/${pgId}/properties/${lease.unit.property.id}`)
@@ -210,7 +253,10 @@ export default function LeaseDetailPage({
 
               <Field label="Lease Type">{lease.leaseType}</Field>
 
-              <Field label="Term" icon={<Calendar className="mr-2 h-4 w-4 text-slate-400" />}>
+              <Field
+                label="Term"
+                icon={<Calendar className="mr-2 h-4 w-4 text-slate-400" />}
+              >
                 {showDate(lease.startDate)} —{" "}
                 {lease.endDate ? (
                   showDate(lease.endDate)
@@ -219,9 +265,14 @@ export default function LeaseDetailPage({
                 )}
               </Field>
 
-              <Field label="Occupancy" icon={<Calendar className="mr-2 h-4 w-4 text-slate-400" />}>
+              <Field
+                label="Occupancy"
+                icon={<Calendar className="mr-2 h-4 w-4 text-slate-400" />}
+              >
                 In {showDate(lease.moveInDate)}
-                {lease.moveOutDate ? ` · out ${showDate(lease.moveOutDate)}` : ""}
+                {lease.moveOutDate
+                  ? ` · out ${showDate(lease.moveOutDate)}`
+                  : ""}
               </Field>
 
               <Field
@@ -242,7 +293,9 @@ export default function LeaseDetailPage({
                 label="Deposit Balance"
                 icon={<Wallet className="mr-2 h-4 w-4 text-slate-400" />}
               >
-                <span className="font-semibold">{formatPeso(depositBalance)}</span>
+                <span className="font-semibold">
+                  {formatPeso(depositBalance)}
+                </span>
                 <span className="ml-2 text-xs text-slate-500">
                   of {formatPeso(lease.securityDeposit)} agreed
                 </span>
@@ -257,7 +310,9 @@ export default function LeaseDetailPage({
 
               <Field label="Grace Period">{lease.gracePeriodDays} days</Field>
 
-              <Field label="Advance Payment">{lease.advanceMonths} month(s)</Field>
+              <Field label="Advance Payment">
+                {lease.advanceMonths} month(s)
+              </Field>
 
               {lease.terminationReason && (
                 <Field label="Termination Reason">
@@ -321,8 +376,7 @@ export default function LeaseDetailPage({
                         {invoice.invoiceNumber ?? "Draft"}
                       </TableCell>
                       <TableCell>
-                        {showDate(invoice.periodStart, "MMM dd")} –{" "}
-                        {showDate(invoice.periodEnd, "MMM dd, yyyy")}
+                        {formatPeriod(invoice.periodStart, invoice.periodEnd)}
                       </TableCell>
                       <TableCell>{showDate(invoice.dueDate)}</TableCell>
                       <TableCell className="text-right">
@@ -332,7 +386,9 @@ export default function LeaseDetailPage({
                         {formatPeso(invoice.amountPaid)}
                       </TableCell>
                       <TableCell className="text-right font-medium">
-                        {formatPeso(invoice.balance ?? invoice.total - invoice.amountPaid)}
+                        {formatPeso(
+                          invoice.balance ?? invoice.total - invoice.amountPaid,
+                        )}
                       </TableCell>
                       <TableCell>
                         <StatusBadge status={invoice.status} />
@@ -351,7 +407,9 @@ export default function LeaseDetailPage({
                                     <span className="text-slate-700">
                                       {line.description}
                                       <span className="ml-2 text-xs text-slate-500">
-                                        {line.lineType.replace(/_/g, " ").toLowerCase()}
+                                        {line.lineType
+                                          .replace(/_/g, " ")
+                                          .toLowerCase()}
                                       </span>
                                     </span>
                                     <span className="tabular-nums text-slate-900">
@@ -454,7 +512,9 @@ export default function LeaseDetailPage({
                       </TableCell>
                       <TableCell
                         className={`text-right font-medium ${
-                          entry.amount < 0 ? "text-danger-600" : "text-slate-900"
+                          entry.amount < 0
+                            ? "text-danger-600"
+                            : "text-slate-900"
                         }`}
                       >
                         {formatPeso(entry.amount)}
@@ -467,6 +527,17 @@ export default function LeaseDetailPage({
           </CardContent>
         </Card>
       </div>
+
+      {canEdit && (
+        <EditLeasePanel
+          // Re-keyed on every save so the form starts from the saved values.
+          key={`${lease.id}-${lease.updatedAt}`}
+          pgId={pgId}
+          lease={lease}
+          open={editing}
+          onClose={() => setEditing(false)}
+        />
+      )}
 
       <LeaseTransitionPanel
         pgId={pgId}

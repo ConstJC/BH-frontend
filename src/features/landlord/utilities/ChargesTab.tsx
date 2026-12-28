@@ -17,7 +17,7 @@ import { EmptyState } from "@/components/common/EmptyState";
 import { TableSkeleton } from "@/components/common/LoadingSkeleton";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { utilitiesApi } from "@/lib/api/utilities.api";
-import { formatPeso } from "@/lib/utils";
+import { formatPeriod, formatPeso } from "@/lib/utils";
 import {
   useUtilityAction,
   useUtilityQuery,
@@ -99,9 +99,10 @@ function AccountRuns({
           <CardTitle className="text-lg">
             {account.name}
             <span className="ml-2 text-sm font-normal text-slate-500">
-              {account.tariffRate ? formatPeso(account.tariffRate) : "Rate not set"}{" "}
-              per{" "}
-              {account.addonCatalog.unitOfMeasure ?? "unit"}
+              {account.tariffRate
+                ? formatPeso(account.tariffRate)
+                : "Rate not set"}{" "}
+              per {account.addonCatalog.unitOfMeasure ?? "unit"}
             </span>
           </CardTitle>
           {canManage && (
@@ -125,9 +126,7 @@ function AccountRuns({
                   onClick={() => setSelected(item.id)}
                   className="flex w-full flex-wrap items-center justify-between gap-2 py-2 text-left text-sm hover:bg-slate-50"
                 >
-                  <span>
-                    {day(item.periodStart)} – {day(item.periodEnd)}
-                  </span>
+                  <span>{formatPeriod(item.periodStart, item.periodEnd)}</span>
                   <span className="flex items-center gap-3">
                     <span className="tabular-nums">
                       {formatPeso(item.tenantBilledAmount)}

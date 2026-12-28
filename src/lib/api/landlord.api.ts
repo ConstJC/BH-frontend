@@ -13,6 +13,7 @@ import type {
   CreateUnitDto,
   CreateTenantDto,
   CreateLeaseDto,
+  UpdateLeaseDto,
   RecordPaymentDto,
   TerminateLeaseDto,
   AddonCatalogEntry,
@@ -438,7 +439,7 @@ export async function createLease(
 export async function updateLease(
   pgId: string,
   leaseId: string,
-  dto: Partial<CreateLeaseDto>,
+  dto: UpdateLeaseDto,
 ): Promise<Lease> {
   const { data } = await apiClient.patch(
     `/property-groups/${pgId}/leases/${leaseId}`,

@@ -639,6 +639,8 @@ export interface Lease {
   billingCutoffDays?: number;
   advanceMonths: number;
   gracePeriodDays: number;
+  lateFeeType?: LateFeeType | null;
+  lateFeeValue?: number | string | null;
   moveInDate: string;
   moveOutDate?: string | null;
   /** Opening rent. Live rent is read from the rent schedule after activation. */
@@ -903,6 +905,25 @@ export interface CreateLeaseDto {
   securityDeposit?: number;
   lateFeeType?: LateFeeType;
   lateFeeValue?: number;
+}
+
+/**
+ * What a lease edit may carry. `null` clears a value. Which of these the
+ * server accepts depends on the lease's status: a DRAFT takes all of them,
+ * a committed lease only dates, grace and late-fee terms.
+ */
+export interface UpdateLeaseDto {
+  startDate?: string;
+  endDate?: string | null;
+  moveInDate?: string;
+  billingDay?: number;
+  billingCutoffDays?: number;
+  gracePeriodDays?: number;
+  advanceMonths?: number;
+  rentAmount?: number;
+  securityDeposit?: number;
+  lateFeeType?: LateFeeType | null;
+  lateFeeValue?: number | null;
 }
 
 export type ProrationMethod = "DAILY" | "NONE";
