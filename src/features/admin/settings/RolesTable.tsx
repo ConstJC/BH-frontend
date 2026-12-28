@@ -12,6 +12,7 @@ import type { AccessRole } from "@/lib/api/access-settings.api";
 import {
   useAccessMenus,
   useAccessRoles,
+  useAdminPermissionCatalog,
   useArchiveRole,
   useRestoreRole,
   useSaveRole,
@@ -41,6 +42,7 @@ export function RolesTable() {
   });
   // Unfiltered active menus feed the form's access checklist.
   const menusQuery = useAccessMenus({});
+  const permissionsQuery = useAdminPermissionCatalog();
   const save = useSaveRole();
   const archive = useArchiveRole();
   const restore = useRestoreRole();
@@ -81,12 +83,32 @@ export function RolesTable() {
         cell: ({ row }) => <StatusBadge status={row.original.scope} />,
       },
       {
-        header: "Menus",
+        header: "Screens",
         id: "menus",
         cell: ({ row }) => (
           <span className="text-slate-700">
-            {row.original.menuCodes.length}
+            {row.original.code === "SUPER_ADMIN"
+              ? "All"
+              : row.original.menuCodes.length}
           </span>
+        ),
+      },
+      {
+        header: "Actions",
+        id: "permissions",
+        cell: ({ row }) => (
+          <span className="text-slate-700">
+            {row.original.code === "SUPER_ADMIN"
+              ? "All"
+              : row.original.permissionCodes.length}
+          </span>
+        ),
+      },
+      {
+        header: "People",
+        id: "people",
+        cell: ({ row }) => (
+          <span className="text-slate-700">{row.original.memberCount}</span>
         ),
       },
       {
@@ -181,9 +203,15 @@ export function RolesTable() {
         onClose={() => setFormOpen(false)}
         role={selected}
         menus={menusQuery.data ?? []}
+        permissions={permissionsQuery.data ?? []}
         loading={save.isPending}
-        onSubmit={(data, menuCodes) =>
-          save.mutateAsync({ id: selected?.id, data, menuCodes })
+        onSubmit={(data, menuCodes, permissionCodes) =>
+          save.mutateAsync({
+            id: selected?.id,
+            data,
+            menuCodes,
+            permissionCodes,
+          })
         }
       />
 
@@ -191,7 +219,7 @@ export function RolesTable() {
         open={!!archiving}
         onOpenChange={(o) => !o && setArchiving(null)}
         title="Archive role?"
-        description={`${archiving?.name ?? "This role"} will no longer be active. You can restore it later.`}
+        description={`${archiving?.name ?? "This role"} will no longer be active. You can restore it later. A role that people still hold cannot be archived.`}
         confirmLabel="Archive"
         variant="destructive"
         loading={archive.isPending}

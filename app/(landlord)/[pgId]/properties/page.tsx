@@ -71,7 +71,10 @@ export default function PropertiesPage() {
   const remainingProperties =
     propertyLimit === 0 ? null : Math.max(0, propertyLimit - currentProperties);
 
-  const usedUnits = toFiniteNumber(subscription?.usage.units);
+  // The plan counts spaces: a whole unit, or each bed in a shared room.
+  const usedUnits = toFiniteNumber(
+    subscription?.usage.spaces ?? subscription?.usage.units,
+  );
   const unitLimit = toFiniteNumber(subscription?.plan.unitLimit);
   const unitLimitPerProperty = toFiniteNumber(
     subscription?.plan.unitLimitPerProperty,
@@ -84,25 +87,32 @@ export default function PropertiesPage() {
   const propertyRows = useMemo(() => {
     return (properties ?? []).map((property) => {
       const currentUnits = toFiniteNumber(property._count?.units);
+      const currentSpaces = toFiniteNumber(
+        property.spaceCount ?? property._count?.units,
+      );
       const propertyMaxUnits = toFiniteNumber(
         (property.metadata as { maxUnits?: unknown } | undefined)?.maxUnits,
       );
-      const effectiveMaxUnits =
-        propertyMaxUnits > 0 && unitLimitPerProperty > 0
-          ? Math.min(propertyMaxUnits, unitLimitPerProperty)
-          : propertyMaxUnits > 0
-            ? propertyMaxUnits
-            : unitLimitPerProperty;
-      const remainingPerProperty =
-        effectiveMaxUnits > 0
-          ? Math.max(0, effectiveMaxUnits - currentUnits)
-          : null;
+      // Two caps can apply: the plan's per-property limit, counted in spaces,
+      // and the cap set on the property itself, counted in units. Show whichever
+      // runs out first.
+      const roomLeft = [
+        unitLimitPerProperty > 0
+          ? Math.max(0, unitLimitPerProperty - currentSpaces)
+          : null,
+        propertyMaxUnits > 0
+          ? Math.max(0, propertyMaxUnits - currentUnits)
+          : null,
+      ].filter((n): n is number => n !== null);
+      const remainingPerProperty = roomLeft.length
+        ? Math.min(...roomLeft)
+        : null;
       const remainingLabel =
         remainingPerProperty !== null
-          ? `${remainingPerProperty} unit slot${remainingPerProperty !== 1 ? "s" : ""} remaining in this property`
+          ? `${remainingPerProperty} space${remainingPerProperty !== 1 ? "s" : ""} remaining in this property`
           : remainingOrgUnitSlots !== null
-            ? `${remainingOrgUnitSlots} unit slot${remainingOrgUnitSlots !== 1 ? "s" : ""} remaining in organization`
-            : "Unlimited unit slots available";
+            ? `${remainingOrgUnitSlots} space${remainingOrgUnitSlots !== 1 ? "s" : ""} remaining in organization`
+            : "Unlimited spaces available";
       const addressLabel = `${property.addressLine}, ${property.city}${property.province ? `, ${property.province}` : ""}`;
 
       return { property, currentUnits, remainingLabel, addressLabel };

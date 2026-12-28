@@ -19,15 +19,43 @@ function money(amount: number, currency: string) {
   }).format(amount);
 }
 
+type Interval = "MONTHLY" | "ANNUAL";
+
+/** What a plan costs per month, so a yearly plan can be compared with a monthly one. */
+function monthlyEquivalent(plan: OfferedPlan) {
+  return plan.billingInterval === "ANNUAL"
+    ? plan.priceAmount / 12
+    : plan.priceAmount;
+}
+
+/** A hidden plan with no price is arranged with BHouse, not given away. */
+function isCustomPriced(plan: OfferedPlan) {
+  return plan.priceAmount === 0 && !plan.isPublic;
+}
+
+/** "Pro" and "Pro Annual" are the same plan sold two ways. */
+function planFamily(plan: OfferedPlan) {
+  return plan.name.replace(/\s+annual$/i, "");
+}
+
 function limitLine(limit: number, noun: string) {
   return limit === 0
     ? `Unlimited ${noun}`
     : `Up to ${limit.toLocaleString()} ${noun}`;
 }
 
+/** Staff accounts, counting the owner's own login. */
+function accountsLine(memberLimit: number | undefined) {
+  if (memberLimit === undefined) return [];
+  if (memberLimit === 0) return ["Unlimited staff accounts"];
+  if (memberLimit === 1) return ["Owner account only"];
+  return [`${memberLimit} accounts (you + ${memberLimit - 1} staff)`];
+}
+
 export function PlanCards({ pgId }: { pgId: string }) {
   const { data, isLoading } = useSubscriptionOverview(pgId);
   const [chosen, setChosen] = useState<OfferedPlan | null>(null);
+  const [picked, setPicked] = useState<Interval | null>(null);
 
   if (isLoading) {
     return <p className="text-sm text-slate-500">Loading plans…</p>;
@@ -42,9 +70,36 @@ export function PlanCards({ pgId }: { pgId: string }) {
   const needsRenewal = ["EXPIRED", "PAST_DUE", "EXPIRING_SOON"].includes(
     data.state,
   );
-  const currentPrice =
-    data.plans.find((p) => p.id === currentPlanId)?.priceAmount ?? 0;
+  const currentPlan = data.plans.find((p) => p.id === currentPlanId);
+  // Compare per month: a yearly price next to a monthly one says nothing.
+  const currentPrice = currentPlan ? monthlyEquivalent(currentPlan) : 0;
   const inGoodStanding = data.state === "ACTIVE";
+
+  // Start on the way the organization already pays, and offer the other way.
+  const hasAnnual = data.plans.some((p) => p.billingInterval === "ANNUAL");
+  const interval: Interval =
+    picked ??
+    (currentPlan?.billingInterval === "ANNUAL" ? "ANNUAL" : "MONTHLY");
+  const families = new Map<string, OfferedPlan[]>();
+  for (const plan of data.plans) {
+    const key = planFamily(plan);
+    families.set(key, [...(families.get(key) ?? []), plan]);
+  }
+  // One card per plan: the version billed the chosen way, or the only one there is.
+  const visiblePlans = [...families.values()].map(
+    (versions) =>
+      versions.find((p) => p.billingInterval === interval) ?? versions[0],
+  );
+  const bestYearlySaving = Math.max(
+    0,
+    ...data.plans.map((p) =>
+      p.billingInterval === "ANNUAL" &&
+      p.compareAtAmount &&
+      p.compareAtAmount > p.priceAmount
+        ? Math.round((1 - p.priceAmount / p.compareAtAmount) * 100)
+        : 0,
+    ),
+  );
 
   function actionFor(plan: OfferedPlan) {
     if (plan.id === currentPlanId) {
@@ -56,15 +111,52 @@ export function PlanCards({ pgId }: { pgId: string }) {
       return { label: "Choose plan", disabled: false };
     return {
       label:
-        plan.priceAmount > currentPrice ? "Upgrade" : "Switch to this plan",
+        monthlyEquivalent(plan) > currentPrice
+          ? "Upgrade"
+          : "Switch to this plan",
       disabled: false,
     };
   }
 
   return (
     <>
+      {hasAnnual && (
+        <div className="mb-6 flex flex-col items-center gap-2">
+          <div
+            role="group"
+            aria-label="Billing period"
+            className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5"
+          >
+            {(
+              [
+                ["MONTHLY", "Monthly"],
+                ["ANNUAL", "Yearly"],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={interval === value}
+                onClick={() => setPicked(value)}
+                className={`rounded-md px-5 py-1.5 text-sm font-medium transition-colors ${
+                  interval === value
+                    ? "bg-white text-primary-700 shadow-sm"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {bestYearlySaving > 0 && (
+            <p className="text-xs text-slate-500">
+              Pay yearly and save up to {bestYearlySaving}%.
+            </p>
+          )}
+        </div>
+      )}
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
-        {data.plans.map((plan) => {
+        {visiblePlans.map((plan) => {
           const isCurrent = plan.id === currentPlanId;
           const action = actionFor(plan);
           const save =
@@ -102,9 +194,11 @@ export function PlanCards({ pgId }: { pgId: string }) {
 
               <p className="mt-5 text-center">
                 <span className="text-4xl font-extrabold tracking-tight text-slate-900">
-                  {plan.priceAmount === 0
-                    ? "Free"
-                    : money(plan.priceAmount, plan.currencyCode)}
+                  {isCustomPriced(plan)
+                    ? "Custom"
+                    : plan.priceAmount === 0
+                      ? "Free"
+                      : money(plan.priceAmount, plan.currencyCode)}
                 </span>
                 {plan.priceAmount > 0 && (
                   <span className="ml-1 text-sm text-slate-500">
@@ -124,7 +218,14 @@ export function PlanCards({ pgId }: { pgId: string }) {
               <ul className="mt-3 flex-1 space-y-2 text-sm text-slate-700">
                 {[
                   limitLine(plan.propertyLimit, "properties"),
-                  limitLine(plan.unitLimit, "units"),
+                  // A space is a whole unit or one bed in a shared room.
+                  limitLine(plan.unitLimit, "spaces"),
+                  ...(plan.unitLimitPerProperty
+                    ? [
+                        `Up to ${plan.unitLimitPerProperty.toLocaleString()} spaces per property`,
+                      ]
+                    : []),
+                  ...accountsLine(plan.memberLimit),
                   limitLine(plan.tenantLimit, "tenants"),
                   ...(plan.trialDays > 0
                     ? [`${plan.trialDays}-day free trial`]
@@ -227,12 +328,14 @@ function RequestForm({
       <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
         <p className="text-sm font-semibold text-slate-900">{plan.name}</p>
         <p className="mt-1 text-sm text-slate-600">
-          {plan.priceAmount === 0
-            ? "Free"
-            : `${money(plan.priceAmount, plan.currencyCode)} per ${plan.billingInterval === "ANNUAL" ? "year" : "month"}`}
+          {isCustomPriced(plan)
+            ? "Custom pricing, arranged with the BHouse team"
+            : plan.priceAmount === 0
+              ? "Free"
+              : `${money(plan.priceAmount, plan.currencyCode)} per ${plan.billingInterval === "ANNUAL" ? "year" : "month"}`}
         </p>
       </div>
-      <PaymentSummary plan={plan} />
+      {!isCustomPriced(plan) && <PaymentSummary plan={plan} />}
       <p className="text-sm text-slate-600">
         {renewing
           ? "We will send your renewal request to the BHouse team."

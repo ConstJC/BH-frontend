@@ -5,8 +5,8 @@ export default function RolesSettingsPage() {
   return (
     <>
       <PageHeader
-        title="Roles"
-        description="Define admin roles and choose which menus each one can open."
+        title="Team roles"
+        description="Roles for the RentHub team, such as Support or Finance. Each role sets which admin screens open and what the person can do there. A person can hold more than one role and gets everything they allow, combined."
       />
       <div className="mt-4">
         <RolesTable />

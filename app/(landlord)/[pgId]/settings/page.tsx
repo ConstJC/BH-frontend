@@ -1,40 +1,18 @@
 "use client";
 
 import { PageHeader } from "@/components/common/PageHeader";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { StatusBadge } from "@/components/common/StatusBadge";
+import { TeamPanel } from "@/features/landlord/team/TeamPanel";
+import { usePropertyGroup } from "@/hooks/usePropertyGroup";
 
 export default function LandlordSettingsPage() {
+  const { pgId } = usePropertyGroup();
   return (
     <>
       <PageHeader
         title="Settings"
-        description="Organization settings and member roles"
+        description="Invite your team and choose what each person can work on"
       />
-
-      <Card className="mt-6 max-w-4xl">
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-lg">Implementation Status</CardTitle>
-            <StatusBadge status="PENDING" />
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-2 text-sm text-slate-700">
-          <p>
-            Settings flows are planned after core landlord operations are
-            finalized.
-          </p>
-          <p>Relevant backend endpoints already available:</p>
-          <ul className="list-disc pl-5">
-            <li>
-              <code>PATCH /property-groups/:id</code>
-            </li>
-            <li>
-              <code>GET/POST/PATCH/DELETE /property-groups/:id/members</code>
-            </li>
-          </ul>
-        </CardContent>
-      </Card>
+      <TeamPanel pgId={pgId} />
     </>
   );
 }

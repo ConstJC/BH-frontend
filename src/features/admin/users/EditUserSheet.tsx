@@ -20,6 +20,9 @@ import {
 import { formatDate } from "@/lib/utils";
 import type { AdminUser } from "@/types/domain.types";
 import { UserAccessSummary } from "./UserAccessSummary";
+import { TeamRolePicker } from "@/features/admin/access/TeamRolePicker";
+import { useCan } from "@/features/admin/hooks/useAdminAccess";
+import { ADMIN_PERMISSION } from "@/lib/api/admin-access.api";
 
 interface EditUserSheetProps {
   user: AdminUser | null;
@@ -37,10 +40,16 @@ export function EditUserSheet({ user, open, onClose }: EditUserSheetProps) {
     control,
     handleSubmit,
     reset,
+    setValue,
+    setError,
     formState: { errors },
   } = useForm<EditAdminUserDto>({ resolver: zodResolver(editAdminUserSchema) });
   const role = useWatch({ control, name: "role" });
   const userType = useWatch({ control, name: "userType" });
+  const accessRoleIds = useWatch({ control, name: "accessRoleIds" });
+  // Nobody changes their own roles, and giving roles needs the permission.
+  const canAssign = useCan()(ADMIN_PERMISSION.USER_ASSIGN_ROLE) && !isSelf;
+  const showRoles = userType === "SYSTEM_ADMIN" && canAssign;
 
   useEffect(() => {
     if (user && open) {
@@ -51,6 +60,7 @@ export function EditUserSheet({ user, open, onClose }: EditUserSheetProps) {
         phone: user.phone ?? "",
         role: user.role,
         userType: user.userType,
+        accessRoleIds: user.accessRoles.map((r) => r.id),
       });
     }
   }, [user, open, reset]);
@@ -60,6 +70,20 @@ export function EditUserSheet({ user, open, onClose }: EditUserSheetProps) {
 
   const onSubmit = async (values: EditAdminUserDto) => {
     if (!user) return;
+    // Only send roles when they changed, or the person is becoming a team
+    // member, so editing a name never needs the assign-roles permission.
+    const before = user.accessRoles
+      .map((r) => r.id)
+      .sort()
+      .join(",");
+    const after = [...values.accessRoleIds].sort().join(",");
+    const becomingTeam =
+      values.userType === "SYSTEM_ADMIN" && user.userType !== "SYSTEM_ADMIN";
+    const sendRoles = showRoles && (becomingTeam || before !== after);
+    if (showRoles && values.accessRoleIds.length < 1) {
+      setError("accessRoleIds", { message: "Choose at least one team role" });
+      return;
+    }
     await updateMutation.mutateAsync({
       id: user.id,
       data: {
@@ -67,6 +91,7 @@ export function EditUserSheet({ user, open, onClose }: EditUserSheetProps) {
         lastName: values.lastName,
         phone: values.phone,
         ...(isSelf ? {} : { role: values.role, userType: values.userType }),
+        ...(sendRoles ? { accessRoleIds: values.accessRoleIds } : {}),
         ...(emailEditable && values.email !== user.email
           ? { email: values.email }
           : {}),
@@ -156,8 +181,18 @@ export function EditUserSheet({ user, open, onClose }: EditUserSheetProps) {
         </div>
         {isSelf && (
           <p className="text-xs text-slate-500">
-            You can&apos;t change your own role or user type.
+            You can&apos;t change your own role, user type or team roles.
           </p>
+        )}
+
+        {showRoles && (
+          <TeamRolePicker
+            value={accessRoleIds ?? []}
+            onChange={(ids) =>
+              setValue("accessRoleIds", ids, { shouldValidate: true })
+            }
+            error={errors.accessRoleIds?.message}
+          />
         )}
 
         {user?.inviteStatus && user.inviteExpiresAt && (

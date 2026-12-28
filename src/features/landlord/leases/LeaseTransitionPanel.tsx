@@ -15,17 +15,22 @@ import {
   useCommitLease,
   useTerminateLease,
 } from "@/features/landlord/hooks/useLeases";
-import type { Lease, LeaseTransition, TerminationReason } from "@/types/domain.types";
+import type {
+  Lease,
+  LeaseTransition,
+  TerminationReason,
+} from "@/types/domain.types";
 
-const TERMINATION_REASONS: Array<{ value: TerminationReason; label: string }> = [
-  { value: "END_OF_TERM", label: "End of term" },
-  { value: "TENANT_NOTICE", label: "Tenant gave notice" },
-  { value: "LANDLORD_NOTICE", label: "Landlord gave notice" },
-  { value: "BREACH", label: "Breach of contract" },
-  { value: "EVICTION", label: "Eviction" },
-  { value: "MUTUAL", label: "Mutual agreement" },
-  { value: "ABANDONMENT", label: "Abandonment" },
-];
+const TERMINATION_REASONS: Array<{ value: TerminationReason; label: string }> =
+  [
+    { value: "END_OF_TERM", label: "End of term" },
+    { value: "TENANT_NOTICE", label: "Tenant gave notice" },
+    { value: "LANDLORD_NOTICE", label: "Landlord gave notice" },
+    { value: "BREACH", label: "Breach of contract" },
+    { value: "EVICTION", label: "Eviction" },
+    { value: "MUTUAL", label: "Mutual agreement" },
+    { value: "ABANDONMENT", label: "Abandonment" },
+  ];
 
 /** What each transition is called, and what it will do, in the operator's terms. */
 export const TRANSITION_COPY: Record<
@@ -70,8 +75,6 @@ export const TRANSITION_COPY: Record<
       "ledger must balance to zero first — refunded, forfeited or applied.",
   },
 };
-
-
 
 export function LeaseTransitionPanel({
   pgId,
@@ -194,7 +197,10 @@ export function LeaseTransitionPanel({
 
         {transition === "commit" && (
           <div className="space-y-2">
-            <label htmlFor="dueDate" className="text-sm font-medium text-slate-700">
+            <label
+              htmlFor="dueDate"
+              className="text-sm font-medium text-slate-700"
+            >
               Invoice due date
             </label>
             <Input
@@ -233,7 +239,10 @@ export function LeaseTransitionPanel({
 
         {transition === "cancel" && (
           <div className="space-y-2">
-            <label htmlFor="reason" className="text-sm font-medium text-slate-700">
+            <label
+              htmlFor="reason"
+              className="text-sm font-medium text-slate-700"
+            >
               Reason
             </label>
             <textarea
@@ -319,7 +328,10 @@ export function LeaseTransitionPanel({
 
         {(transition === "terminate" || transition === "close") && (
           <div className="space-y-2">
-            <label htmlFor="notes" className="text-sm font-medium text-slate-700">
+            <label
+              htmlFor="notes"
+              className="text-sm font-medium text-slate-700"
+            >
               Notes
             </label>
             <textarea

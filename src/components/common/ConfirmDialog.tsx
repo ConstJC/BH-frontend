@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 interface ConfirmDialogProps {
@@ -12,6 +13,10 @@ interface ConfirmDialogProps {
   variant?: "default" | "destructive";
   onConfirm: () => void | Promise<void>;
   loading?: boolean;
+  /** Extra fields shown between the description and the buttons. */
+  children?: ReactNode;
+  /** Blocks the confirm button, e.g. while a required field is empty. */
+  confirmDisabled?: boolean;
 }
 
 export function ConfirmDialog({
@@ -24,6 +29,8 @@ export function ConfirmDialog({
   variant = "default",
   onConfirm,
   loading = false,
+  children,
+  confirmDisabled = false,
 }: ConfirmDialogProps) {
   if (!open) return null;
 
@@ -47,6 +54,7 @@ export function ConfirmDialog({
         {description && (
           <p className="mt-2 text-sm text-slate-500">{description}</p>
         )}
+        {children && <div className="mt-4">{children}</div>}
         <div className="mt-6 flex justify-end gap-2">
           <button
             type="button"
@@ -59,7 +67,7 @@ export function ConfirmDialog({
           <button
             type="button"
             onClick={handleConfirm}
-            disabled={loading}
+            disabled={loading || confirmDisabled}
             className={cn(
               "rounded-md px-4 py-2 text-sm font-medium text-white disabled:opacity-50",
               variant === "destructive"

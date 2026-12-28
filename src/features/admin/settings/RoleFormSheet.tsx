@@ -4,6 +4,8 @@ import { OptionSelect } from "@/components/ui/option-select";
 import { useMemo, useState } from "react";
 import { SlideOver } from "@/components/common/SlideOver";
 import type { AccessMenu, AccessRole } from "@/lib/api/access-settings.api";
+import type { AdminPermission } from "@/lib/api/admin-access.api";
+import { useAdminAccess } from "@/features/admin/hooks/useAdminAccess";
 import {
   accessRoleSchema,
   type AccessRoleDto,
@@ -11,7 +13,7 @@ import {
 import {
   Field,
   inputClass,
-  SCOPE_OPTIONS,
+  formScopeOptions,
   scopesCompatible,
 } from "./FormField";
 
@@ -29,6 +31,7 @@ export function RoleFormSheet({
   onClose,
   role,
   menus,
+  permissions,
   onSubmit,
   loading,
 }: {
@@ -37,14 +40,42 @@ export function RoleFormSheet({
   role: AccessRole | null;
   /** Active menus only: archived ones cannot be granted. */
   menus: AccessMenu[];
-  onSubmit: (data: AccessRoleDto, menuCodes: string[]) => Promise<unknown>;
+  /** Everything a team role can be allowed to do, with plain-language labels. */
+  permissions: AdminPermission[];
+  /** `permissionCodes` is undefined for Super Admin, which always allows everything. */
+  onSubmit: (
+    data: AccessRoleDto,
+    menuCodes: string[],
+    permissionCodes?: string[],
+  ) => Promise<unknown>;
   loading: boolean;
 }) {
   const [form, setForm] = useState(() => toForm(role));
   const [selected, setSelected] = useState<Set<string>>(
     () => new Set(role?.menuCodes ?? []),
   );
+  const [selectedPerms, setSelectedPerms] = useState<Set<string>>(
+    () => new Set(role?.permissionCodes ?? []),
+  );
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const myAccess = useAdminAccess().data;
+  const isSuperRole = role?.code === "SUPER_ADMIN";
+  // Someone who is not a Super Admin can only hand out actions they hold.
+  const canGrant = (code: string) =>
+    !!myAccess && (myAccess.isSuper || myAccess.permissions.includes(code));
+  const permissionGroups = useMemo(() => {
+    const groups = new Map<string, AdminPermission[]>();
+    for (const p of permissions) {
+      groups.set(p.groupName, [...(groups.get(p.groupName) ?? []), p]);
+    }
+    return [...groups.entries()];
+  }, [permissions]);
+  const togglePerm = (code: string) =>
+    setSelectedPerms((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(code)) next.add(code);
+      return next;
+    });
   const set = (patch: Partial<FormState>) =>
     setForm((p) => ({ ...p, ...patch }));
 
@@ -82,7 +113,11 @@ export function RoleFormSheet({
     }
     setErrors({});
     try {
-      await onSubmit(parsed.data, chosen);
+      await onSubmit(
+        parsed.data,
+        chosen,
+        isSuperRole ? undefined : [...selectedPerms],
+      );
       onClose();
     } catch {
       // The mutation already toasted the API's message; keep the form open.
@@ -132,7 +167,7 @@ export function RoleFormSheet({
             disabled={role?.isSystem}
             className="w-full"
           >
-            {SCOPE_OPTIONS.map((o) => (
+            {formScopeOptions(role?.scope).map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
               </option>
@@ -149,53 +184,122 @@ export function RoleFormSheet({
           />
         </Field>
 
-        <fieldset className="space-y-2">
-          <div className="flex items-center justify-between">
+        {isSuperRole && (
+          <p className="rounded-md border border-primary-200 bg-primary-50 p-3 text-sm text-primary-800">
+            Super Admin always opens every screen and can do everything,
+            including anything added later, so its menus and permissions are not
+            edited here.
+          </p>
+        )}
+
+        {!isSuperRole && (
+          <fieldset className="space-y-2">
+            <div className="flex items-center justify-between">
+              <legend className="text-sm font-medium text-slate-700">
+                Screens this role can open{" "}
+                <span className="font-normal text-slate-500">
+                  ({chosen.length} of {offered.length})
+                </span>
+              </legend>
+              <div className="flex gap-3 text-xs font-semibold text-primary-700">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSelected(new Set(offered.map((m) => m.code)))
+                  }
+                >
+                  Select all
+                </button>
+                <button type="button" onClick={() => setSelected(new Set())}>
+                  Clear
+                </button>
+              </div>
+            </div>
+            {offered.length === 0 ? (
+              <p className="text-sm text-slate-500">
+                No menus are available for this scope.
+              </p>
+            ) : (
+              <ul className="divide-y divide-slate-100 rounded-md border border-slate-200">
+                {offered.map((m) => (
+                  <li key={m.id}>
+                    <label className="flex cursor-pointer items-center gap-3 px-3 py-2 hover:bg-slate-50">
+                      <input
+                        type="checkbox"
+                        checked={selected.has(m.code)}
+                        onChange={() => toggle(m.code)}
+                        className="h-4 w-4 rounded border-slate-300 text-primary-700"
+                      />
+                      <span className="flex-1 text-sm text-slate-900">
+                        {m.label}
+                        <span className="ml-2 font-mono text-xs text-slate-500">
+                          {m.routePattern}
+                        </span>
+                      </span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </fieldset>
+        )}
+
+        {!isSuperRole && (
+          <fieldset className="space-y-3">
             <legend className="text-sm font-medium text-slate-700">
-              Menu access{" "}
+              Things this role can do{" "}
               <span className="font-normal text-slate-500">
-                ({chosen.length} of {offered.length})
+                ({selectedPerms.size} of {permissions.length})
               </span>
             </legend>
-            <div className="flex gap-3 text-xs font-semibold text-primary-700">
-              <button
-                type="button"
-                onClick={() => setSelected(new Set(offered.map((m) => m.code)))}
-              >
-                Select all
-              </button>
-              <button type="button" onClick={() => setSelected(new Set())}>
-                Clear
-              </button>
-            </div>
-          </div>
-          {offered.length === 0 ? (
-            <p className="text-sm text-slate-500">
-              No menus are available for this scope.
+            <p className="text-xs text-slate-500">
+              Opening a screen is not enough on its own: each action below is
+              checked separately.
             </p>
-          ) : (
-            <ul className="divide-y divide-slate-100 rounded-md border border-slate-200">
-              {offered.map((m) => (
-                <li key={m.id}>
-                  <label className="flex cursor-pointer items-center gap-3 px-3 py-2 hover:bg-slate-50">
-                    <input
-                      type="checkbox"
-                      checked={selected.has(m.code)}
-                      onChange={() => toggle(m.code)}
-                      className="h-4 w-4 rounded border-slate-300 text-primary-700"
-                    />
-                    <span className="flex-1 text-sm text-slate-900">
-                      {m.label}
-                      <span className="ml-2 font-mono text-xs text-slate-500">
-                        {m.routePattern}
-                      </span>
-                    </span>
-                  </label>
-                </li>
-              ))}
-            </ul>
-          )}
-        </fieldset>
+            {permissionGroups.map(([group, items]) => (
+              <div key={group}>
+                <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  {group}
+                </p>
+                <ul className="divide-y divide-slate-100 rounded-md border border-slate-200">
+                  {items.map((p) => {
+                    const disabled =
+                      !canGrant(p.code) && !selectedPerms.has(p.code);
+                    return (
+                      <li key={p.code}>
+                        <label
+                          className={`flex items-start gap-3 px-3 py-2 ${
+                            disabled
+                              ? "cursor-not-allowed opacity-50"
+                              : "cursor-pointer hover:bg-slate-50"
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            disabled={disabled}
+                            checked={selectedPerms.has(p.code)}
+                            onChange={() => togglePerm(p.code)}
+                            className="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary-700"
+                          />
+                          <span className="text-sm text-slate-900">
+                            {p.label}
+                            {p.description && (
+                              <span className="block text-xs text-slate-500">
+                                {p.description}
+                                {disabled &&
+                                  " You cannot give this because you do not hold it yourself."}
+                              </span>
+                            )}
+                          </span>
+                        </label>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+          </fieldset>
+        )}
 
         <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
           <button

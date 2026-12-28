@@ -73,8 +73,10 @@ function useMoneyMutation<TArgs, TResult>(
  * allocations decide which invoices it settles.
  */
 export function useRecordPayment(pgId: string) {
-  return useMoneyMutation(pgId, (dto: Parameters<typeof landlordApi.recordPayment>[1]) =>
-    landlordApi.recordPayment(pgId, dto),
+  return useMoneyMutation(
+    pgId,
+    (dto: Parameters<typeof landlordApi.recordPayment>[1]) =>
+      landlordApi.recordPayment(pgId, dto),
   );
 }
 
@@ -97,5 +99,23 @@ export function useRejectPayment(pgId: string) {
 export function useIssueInvoice(pgId: string) {
   return useMoneyMutation(pgId, (invoiceId: string) =>
     landlordApi.issueInvoice(pgId, invoiceId),
+  );
+}
+
+/** OWNER only. Creates, issues and ages invoices, then refreshes the lists. */
+export function useRunBilling(pgId: string) {
+  return useMoneyMutation(pgId, () => landlordApi.runBilling(pgId));
+}
+
+/** OWNER only. A full or partial refund; invoices it uncovers are owed again. */
+export function useRefundPayment(pgId: string) {
+  return useMoneyMutation(
+    pgId,
+    ({
+      paymentId,
+      ...input
+    }: { paymentId: string } & Parameters<
+      typeof landlordApi.refundPayment
+    >[2]) => landlordApi.refundPayment(pgId, paymentId, input),
   );
 }

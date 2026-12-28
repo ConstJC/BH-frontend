@@ -20,10 +20,13 @@ import { EditUserSheet } from "./EditUserSheet";
 import { ToggleUserStatusDialog } from "./ToggleUserStatusDialog";
 import { Button } from "@/components/ui/button";
 import { RefreshCw } from "lucide-react";
+import { useCan } from "@/features/admin/hooks/useAdminAccess";
+import { ADMIN_PERMISSION } from "@/lib/api/admin-access.api";
 
 export function UsersTable() {
   const { data: session } = useSession();
   const currentUserId = session?.user?.id;
+  const canEdit = useCan()(ADMIN_PERMISSION.USER_EDIT);
   const [selectedCount, setSelectedCount] = useState(0);
 
   const [search, setSearch] = useState("");
@@ -65,6 +68,7 @@ export function UsersTable() {
     () =>
       getUsersColumns({
         currentUserId,
+        canEdit,
         onViewDetails: (u) => {
           setSelected(u);
           setDetailOpen(true);
@@ -79,7 +83,7 @@ export function UsersTable() {
           setToggleOpen(true);
         },
       }),
-    [currentUserId, resendInvite],
+    [currentUserId, canEdit, resendInvite],
   );
 
   return (

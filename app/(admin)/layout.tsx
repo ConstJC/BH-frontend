@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth.config";
 import { AppShell } from "@/components/layout/AppShell";
+import { AdminAccessGate } from "@/features/admin/access/AdminAccessGate";
 
 export default async function AdminLayout({
   children,
@@ -17,5 +18,9 @@ export default async function AdminLayout({
   if (!session?.user || !isSystemAdmin) {
     redirect("/login");
   }
-  return <AppShell isAdmin>{children}</AppShell>;
+  return (
+    <AppShell isAdmin>
+      <AdminAccessGate>{children}</AdminAccessGate>
+    </AppShell>
+  );
 }

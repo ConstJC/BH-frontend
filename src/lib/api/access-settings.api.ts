@@ -1,4 +1,5 @@
 import { apiClient } from "./client";
+import type { AdminPermission } from "./admin-access.api";
 import type {
   AccessMenuDto,
   AccessRoleDto,
@@ -30,6 +31,10 @@ export interface AccessRole {
   status: AccessStatus;
   /** Codes of the (non-archived) menus this role can open. */
   menuCodes: string[];
+  /** Codes of the actions this role allows (Super Admin allows everything). */
+  permissionCodes: string[];
+  /** People who currently hold this role. */
+  memberCount: number;
   updatedAt: string;
 }
 
@@ -69,4 +74,10 @@ export const accessSettingsApi = {
     apiClient
       .put(`${base}/roles/${id}/access/menus`, { menuCodes })
       .then(unwrap<{ menus: string[] }>),
+  listPermissions: () =>
+    apiClient.get(`${base}/permissions`).then(unwrap<AdminPermission[]>),
+  setRolePermissions: (id: string, permissionCodes: string[]) =>
+    apiClient
+      .put(`${base}/roles/${id}/access/permissions`, { permissionCodes })
+      .then(unwrap<{ permissions: string[] }>),
 };

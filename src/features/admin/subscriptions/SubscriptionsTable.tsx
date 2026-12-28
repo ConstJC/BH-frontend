@@ -16,6 +16,8 @@ import { PlanBreakdownChart } from "./PlanBreakdownChart";
 import { ExpiryAlertBanner } from "./ExpiryAlertBanner";
 import { Button } from "@/components/ui/button";
 import { Plus, RefreshCw } from "lucide-react";
+import { useCan } from "@/features/admin/hooks/useAdminAccess";
+import { ADMIN_PERMISSION } from "@/lib/api/admin-access.api";
 import {
   AssignSubscriptionSheet,
   type AssignTarget,
@@ -54,6 +56,7 @@ export function SubscriptionsTable() {
 
   const expiringCount = rows.filter((s) => expiringIn7Days(s.expiresAt)).length;
 
+  const canAssign = useCan()(ADMIN_PERMISSION.SUBSCRIPTION_ASSIGN);
   const [assignOpen, setAssignOpen] = useState(false);
   const [assignTarget, setAssignTarget] = useState<AssignTarget | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
@@ -195,16 +198,18 @@ export function SubscriptionsTable() {
                 Refresh
               </Button>
 
-              <Button
-                type="button"
-                onClick={() => {
-                  setAssignTarget(null);
-                  setAssignOpen(true);
-                }}
-              >
-                <Plus className="mr-2 h-4 w-4" />
-                Add subscription
-              </Button>
+              {canAssign && (
+                <Button
+                  type="button"
+                  onClick={() => {
+                    setAssignTarget(null);
+                    setAssignOpen(true);
+                  }}
+                >
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add subscription
+                </Button>
+              )}
             </div>
           </div>
 
@@ -245,18 +250,23 @@ export function SubscriptionsTable() {
         subscription={selected}
         open={detailOpen}
         onClose={() => setDetailOpen(false)}
-        onChangePlan={(s) => {
-          setDetailOpen(false);
-          setAssignTarget({
-            id: s.propertyGroup.id,
-            groupName: s.propertyGroup.groupName,
-            currentPlanId: s.plan.id,
-            currentPlanName: s.plan.name,
-            hasLiveSubscription:
-              s.status !== "EXPIRED" && s.status !== "CANCELLED",
-          });
-          setAssignOpen(true);
-        }}
+        onChangePlan={
+          canAssign
+            ? (s) => {
+                setDetailOpen(false);
+                setAssignTarget({
+                  id: s.propertyGroup.id,
+                  groupName: s.propertyGroup.groupName,
+                  currentPlanId: s.plan.id,
+                  currentPlanName: s.plan.name,
+                  currentStatus: s.status,
+                  hasLiveSubscription:
+                    s.status !== "EXPIRED" && s.status !== "CANCELLED",
+                });
+                setAssignOpen(true);
+              }
+            : undefined
+        }
       />
 
       <AssignSubscriptionSheet

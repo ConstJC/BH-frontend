@@ -7,6 +7,7 @@ import type {
   AdminUser,
   AdminUserDetails,
   AuditLogEntry,
+  OrgSuspensionReason,
   PaginatedResponse,
   UserRole,
   UserType,
@@ -101,6 +102,8 @@ export const adminApi = {
     id: string,
     data: {
       status?: "ACTIVE" | "SUSPENDED";
+      suspensionReason?: OrgSuspensionReason;
+      suspensionNote?: string;
       notes?: string;
       groupName?: string;
       currencyCode?: string;
@@ -172,7 +175,9 @@ export const adminApi = {
       .get<PaginatedResponse<AdminUser>>("/admin/users", { params: filters })
       .then((r) => r.data),
 
-  createUser: (data: CreateAdminUserDto) =>
+  createUser: (
+    data: Omit<CreateAdminUserDto, "setUpBusiness" | "businessMode">,
+  ) =>
     apiClient.post("/admin/users", data).then((r) => r.data.data),
 
   updateUser: (
@@ -185,6 +190,8 @@ export const adminApi = {
       lastName?: string;
       phone?: string;
       email?: string;
+      /** RentHub team roles. Replaces the person's roles; needs the assign-roles permission. */
+      accessRoleIds?: string[];
     },
   ) => apiClient.patch(`/admin/users/${id}`, data).then((r) => r.data),
 

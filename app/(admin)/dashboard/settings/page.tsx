@@ -13,13 +13,20 @@ export default function AdminDashboardSettingsPage() {
           href="/dashboard/settings/roles"
           className="rounded-lg border border-slate-200 bg-white p-4 text-sm font-medium text-slate-800 hover:bg-slate-50"
         >
-          Roles
+          <span className="block">Team roles</span>
+          <span className="mt-1 block text-xs font-normal text-slate-500">
+            Roles for the RentHub team: which screens open and what each person
+            can do.
+          </span>
         </Link>
         <Link
           href="/dashboard/settings/menus"
           className="rounded-lg border border-slate-200 bg-white p-4 text-sm font-medium text-slate-800 hover:bg-slate-50"
         >
-          Menus
+          <span className="block">Admin menus</span>
+          <span className="mt-1 block text-xs font-normal text-slate-500">
+            The admin screens a team role can be given.
+          </span>
         </Link>
       </div>
     </>

@@ -5,8 +5,8 @@ export default function MenusSettingsPage() {
   return (
     <>
       <PageHeader
-        title="Menus"
-        description="Manage the navigation items that roles can be granted."
+        title="Admin menus"
+        description="The admin screens a team role can be given. This is not the same as the menus a subscription plan includes for landlords."
       />
       <div className="mt-4">
         <MenusTable />

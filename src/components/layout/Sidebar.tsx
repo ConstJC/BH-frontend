@@ -8,6 +8,7 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useSidebarStore } from "@/stores/sidebar.store";
 import { useSubscription } from "@/features/landlord/hooks/useOverviewStats";
+import { useAdminAccess } from "@/features/admin/hooks/useAdminAccess";
 import {
   LayoutDashboard,
   Building2,
@@ -27,7 +28,9 @@ type NavItem = {
   label: string;
   icon: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
   menuCode?: string;
-  children?: Array<{ href: string; label: string }>;
+  /** Hidden when the plan lacks it, for a paid feature inside a menu the plan has. */
+  permissionCode?: string;
+  children?: Array<{ href: string; label: string; menuCode?: string }>;
 };
 
 function isPathMatch(pathname: string, href: string): boolean {
@@ -64,31 +67,57 @@ function getActiveNavHref(
 }
 
 const adminNav: readonly NavItem[] = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  {
+    href: "/dashboard",
+    label: "Dashboard",
+    icon: LayoutDashboard,
+    menuCode: "ADMIN_DASHBOARD",
+  },
   {
     href: "/dashboard/property-groups",
     label: "Property Groups",
     icon: Building2,
+    menuCode: "ADMIN_PROPERTY_GROUPS",
   },
-  { href: "/dashboard/users", label: "Users", icon: Users },
+  {
+    href: "/dashboard/users",
+    label: "Users",
+    icon: Users,
+    menuCode: "ADMIN_USERS",
+  },
   {
     href: "/dashboard/subscriptions",
     label: "Subscriptions",
     icon: CreditCard,
+    menuCode: "ADMIN_SUBSCRIPTIONS",
   },
   {
     href: "/dashboard/subscription-plans",
     label: "Subscription Plans",
     icon: BadgeDollarSign,
+    menuCode: "ADMIN_SUBSCRIPTION_PLANS",
   },
-  { href: "/dashboard/reports", label: "Reports", icon: BarChart3 },
+  {
+    href: "/dashboard/reports",
+    label: "Reports",
+    icon: BarChart3,
+    menuCode: "ADMIN_REPORTS",
+  },
   {
     href: "/dashboard/settings",
     label: "Settings",
     icon: Settings,
     children: [
-      { href: "/dashboard/settings/roles", label: "Roles" },
-      { href: "/dashboard/settings/menus", label: "Menus" },
+      {
+        href: "/dashboard/settings/roles",
+        label: "Team roles",
+        menuCode: "ADMIN_SETTINGS_ROLES",
+      },
+      {
+        href: "/dashboard/settings/menus",
+        label: "Admin menus",
+        menuCode: "ADMIN_SETTINGS_MENUS",
+      },
     ],
   },
 ];
@@ -138,6 +167,7 @@ function getLandlordNav(pgId?: string): NavItem[] {
       label: "Utilities",
       icon: Handshake,
       menuCode: "LANDLORD_UTILITIES",
+      permissionCode: "UTILITY_READING_VIEW",
     },
     {
       href: `/${pgId}/reports`,
@@ -177,15 +207,34 @@ export function Sidebar({
   const isSettingsExpanded = open && (settingsOpen || isSettingsRoute);
   const subscriptionQuery = useSubscription(pgId ?? "");
   const allowedMenus = new Set(subscriptionQuery.data?.plan.access.menus ?? []);
+  const allowedPermissions = new Set(
+    subscriptionQuery.data?.plan.access.permissions ?? [],
+  );
   const hasAccessPayload = subscriptionQuery.isSuccess;
 
+  // RentHub team: show only the menus the person's roles open. Until that is
+  // known nothing is shown, so a menu never flashes up and then disappears.
+  const adminAccess = useAdminAccess(isAdmin);
+  const adminMenus = new Set(adminAccess.data?.menus ?? []);
+  const adminNavAllowed = adminNav.flatMap((item): NavItem[] => {
+    if (item.children) {
+      const children = item.children.filter(
+        (c) => !c.menuCode || adminMenus.has(c.menuCode),
+      );
+      return children.length ? [{ ...item, children }] : [];
+    }
+    return !item.menuCode || adminMenus.has(item.menuCode) ? [item] : [];
+  });
+
   const navItems = isAdmin
-    ? adminNav
+    ? adminNavAllowed
     : getLandlordNav(pgId).filter(
         (item) =>
           !item.menuCode ||
           !hasAccessPayload ||
-          allowedMenus.has(item.menuCode),
+          (allowedMenus.has(item.menuCode) &&
+            (!item.permissionCode ||
+              allowedPermissions.has(item.permissionCode))),
       );
   const activeNavHref = getActiveNavHref(pathname, navItems);
 

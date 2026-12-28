@@ -46,13 +46,46 @@ export type AddonDto = z.infer<typeof addonSchema>;
 export const subscriptionPlanSchema = z.object({
   name: z.string().min(1, "Plan name is required"),
   priceAmount: z.number().min(0, "Price must be 0 or more"),
-  maxUnits: z.number().int().min(0, "Max units must be 0 or more"),
+  /** Set when a plan is created; the server refuses to change it later. */
+  billingInterval: z.enum(["MONTHLY", "ANNUAL"]).optional(),
+  /** The original price, shown crossed out. Null clears it. */
+  compareAtAmount: z
+    .number()
+    .min(0, "Original price must be 0 or more")
+    .nullable()
+    .optional(),
+  trialDays: z
+    .number()
+    .int("Trial days must be a whole number")
+    .min(0, "Trial days must be 0 or more")
+    .max(365, "A trial can be at most 365 days")
+    .optional(),
+  tagline: z
+    .string()
+    .max(160, "Keep the tagline under 160 characters")
+    .optional(),
+  highlightLabel: z
+    .string()
+    .max(40, "Keep the label under 40 characters")
+    .optional(),
+  isPublic: z.boolean().optional(),
+  sortOrder: z
+    .number()
+    .int()
+    .min(0, "Display order must be 0 or more")
+    .optional(),
+  maxUnits: z.number().int().min(0, "Max spaces must be 0 or more"),
   maxUnitsPerProperty: z
     .number()
     .int()
-    .min(0, "Max units per property must be 0 or more"),
+    .min(0, "Max spaces per property must be 0 or more"),
   maxProperties: z.number().int().min(0, "Max properties must be 0 or more"),
   maxTenants: z.number().int().min(0, "Max tenants must be 0 or more"),
+  maxMembers: z
+    .number()
+    .int()
+    .min(0, "Staff accounts must be 0 or more")
+    .optional(),
   menuCodes: z.array(z.string()).default([]),
   permissionCodes: z.array(z.string()).default([]),
 });
@@ -74,9 +107,7 @@ export const createAdminPropertyGroupSchema = z.object({
     .trim()
     .min(2, "Timezone is required")
     .max(64, "Timezone is too long"),
-  ownerFirstName: z.string().trim().min(2, "First name is required").max(50),
-  ownerLastName: z.string().trim().min(2, "Last name is required").max(50),
-  ownerEmail: z.string().trim().email("Enter a valid email address"),
+  ownerUserId: z.string().optional(),
 });
 export type CreateAdminPropertyGroupDto = z.infer<
   typeof createAdminPropertyGroupSchema
@@ -124,9 +155,29 @@ export const createAdminUserSchema = z
       .max(32, "Phone number is too long")
       .optional()
       .or(z.literal("")),
-    propertyGroup: createAdminUserPropertyGroupSchema.optional(),
+    /** RentHub team roles: at least one for a team member, none otherwise. */
+    accessRoleIds: z.array(z.string()),
+    // Landlord only. The business fields are checked below, and only when the
+    // form actually shows them.
+    setUpBusiness: z.boolean(),
+    businessMode: z.enum(["new", "existing"]),
+    propertyGroupId: z.string().optional(),
+    propertyGroup: z
+      .object({
+        groupName: z.string(),
+        currencyCode: z.string(),
+        timezone: z.string(),
+      })
+      .optional(),
   })
   .superRefine((value, ctx) => {
+    if (value.userType === "SYSTEM_ADMIN" && value.accessRoleIds.length < 1) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Choose at least one team role",
+        path: ["accessRoleIds"],
+      });
+    }
     if (!value.sendInvite && (value.password ?? "").length < 8) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -134,11 +185,25 @@ export const createAdminUserSchema = z
         path: ["password"],
       });
     }
-    if (value.userType === "LANDLORD" && !value.propertyGroup) {
+    if (value.userType !== "LANDLORD" || !value.setUpBusiness) return;
+    if (value.businessMode === "existing") {
+      if (!value.propertyGroupId) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Choose a property group",
+          path: ["propertyGroupId"],
+        });
+      }
+      return;
+    }
+    const business = createAdminUserPropertyGroupSchema.safeParse(
+      value.propertyGroup,
+    );
+    for (const issue of business.error?.issues ?? []) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "Property group details are required for landlord users",
-        path: ["propertyGroup"],
+        message: issue.message,
+        path: ["propertyGroup", ...issue.path],
       });
     }
   });
@@ -151,6 +216,7 @@ export const editAdminUserSchema = z.object({
   phone: z.string().trim().max(32, "Phone number is too long"),
   role: z.enum(["ADMIN", "USER"]),
   userType: z.enum(["SYSTEM_ADMIN", "LANDLORD", "TENANT"]),
+  accessRoleIds: z.array(z.string()),
 });
 export type EditAdminUserDto = z.infer<typeof editAdminUserSchema>;
 

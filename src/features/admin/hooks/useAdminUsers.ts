@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { adminApi, type UserFilters } from "@/lib/api/admin.api";
 import type { UserRole, UserType } from "@/types/domain.types";
-import type { CreateAdminUserDto } from "@/lib/validations/admin.schema";
 
 export const adminUserKeys = {
   all: () => ["adminUsers"] as const,
@@ -57,7 +56,8 @@ export function useUpdateUserType() {
 export function useCreateAdminUser() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (data: CreateAdminUserDto) => adminApi.createUser(data),
+    mutationFn: (data: Parameters<typeof adminApi.createUser>[0]) =>
+      adminApi.createUser(data),
     onSuccess: (
       created: { inviteEmailSent?: boolean; inviteRequested?: boolean },
       vars,

@@ -8,7 +8,7 @@ import {
   accessMenuSchema,
   type AccessMenuDto,
 } from "@/lib/validations/admin.schema";
-import { Field, inputClass, SCOPE_OPTIONS } from "./FormField";
+import { Field, formScopeOptions, inputClass } from "./FormField";
 
 type FormState = Record<
   "code" | "label" | "scope" | "routePattern" | "sortOrder",
@@ -101,7 +101,7 @@ export function MenuFormSheet({
             onChange={(e) => set({ scope: e.target.value })}
             className="w-full"
           >
-            {SCOPE_OPTIONS.map((o) => (
+            {formScopeOptions(menu?.scope).map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
               </option>

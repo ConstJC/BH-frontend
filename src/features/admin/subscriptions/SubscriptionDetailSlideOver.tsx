@@ -3,7 +3,12 @@
 import { SlideOver } from "@/components/common/SlideOver";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/common/StatusBadge";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import {
+  formatCurrency,
+  formatDate,
+  formatLimit,
+  intervalUnit,
+} from "@/lib/utils";
 import type { AdminSubscription } from "@/types/domain.types";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -91,15 +96,22 @@ export function SubscriptionDetailSlideOver({
                 <StatusBadge status={s.plan.name} />
               </div>
             </div>
-            <p className="mt-3 text-sm text-slate-700">
-              {s.propertyGroup.owner.firstName} {s.propertyGroup.owner.lastName}
-            </p>
-            <a
-              href={`mailto:${s.propertyGroup.owner.email}`}
-              className="text-xs text-primary-700 hover:underline"
-            >
-              {s.propertyGroup.owner.email}
-            </a>
+            {s.propertyGroup.owner ? (
+              <>
+                <p className="mt-3 text-sm text-slate-700">
+                  {s.propertyGroup.owner.firstName}{" "}
+                  {s.propertyGroup.owner.lastName}
+                </p>
+                <a
+                  href={`mailto:${s.propertyGroup.owner.email}`}
+                  className="text-xs text-primary-700 hover:underline"
+                >
+                  {s.propertyGroup.owner.email}
+                </a>
+              </>
+            ) : (
+              <p className="mt-3 text-sm text-slate-500">No owner</p>
+            )}
           </section>
 
           <section className="space-y-2">
@@ -131,8 +143,9 @@ export function SubscriptionDetailSlideOver({
           </section>
 
           <section className="grid grid-cols-2 gap-4 rounded-xl border border-slate-200 p-4">
-            <Field label="Price / month">
-              {formatCurrency(s.plan.priceAmount, "PHP")}
+            <Field label="Price">
+              {formatCurrency(s.plan.priceAmount, "PHP")} /{" "}
+              {intervalUnit(s.plan.billingInterval)}
             </Field>
             <Field label="Auto-renew">{s.autoRenew ? "On" : "Off"}</Field>
           </section>
@@ -142,12 +155,14 @@ export function SubscriptionDetailSlideOver({
               Plan limits
             </h3>
             <div className="grid grid-cols-2 gap-4 rounded-xl border border-slate-200 p-4">
-              <Field label="Properties">{s.plan.maxProperties}</Field>
-              <Field label="Units">{s.plan.maxUnits}</Field>
-              <Field label="Units / property">
-                {s.plan.maxUnitsPerProperty ?? "—"}
+              <Field label="Properties">
+                {formatLimit(s.plan.maxProperties)}
               </Field>
-              <Field label="Tenants">{s.plan.maxTenants ?? "—"}</Field>
+              <Field label="Spaces">{formatLimit(s.plan.maxUnits)}</Field>
+              <Field label="Spaces / property">
+                {formatLimit(s.plan.maxUnitsPerProperty)}
+              </Field>
+              <Field label="Tenants">{formatLimit(s.plan.maxTenants)}</Field>
             </div>
           </section>
 

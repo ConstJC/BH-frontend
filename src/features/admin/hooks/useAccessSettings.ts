@@ -25,6 +25,13 @@ export const useAccessMenus = (filters: AccessFilters) =>
     placeholderData: (prev) => prev,
   });
 
+export const useAdminPermissionCatalog = () =>
+  useQuery({
+    queryKey: ["accessSettings", "permissions"],
+    queryFn: accessSettingsApi.listPermissions,
+    staleTime: 5 * 60_000,
+  });
+
 export const useAccessRoles = (filters: AccessFilters) =>
   useQuery({
     queryKey: keys.roles(filters),
@@ -42,7 +49,12 @@ function useAccessMutation<TVars>(
     mutationFn: fn,
     // onSettled, not onSuccess: a role save is two calls, so a failure in the
     // second still leaves a changed list behind.
-    onSettled: () => void qc.invalidateQueries({ queryKey: ALL }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ALL });
+      // A role change can change what the signed-in person may open.
+      void qc.invalidateQueries({ queryKey: ["admin", "me", "access"] });
+      void qc.invalidateQueries({ queryKey: ["admin", "access", "roles"] });
+    },
     onSuccess: () => toast.success(success),
     onError: (e) => toast.error(getApiError(e).message),
   });
@@ -71,10 +83,13 @@ export const useSaveRole = () =>
       id,
       data,
       menuCodes,
+      permissionCodes,
     }: {
       id?: string;
       data: AccessRoleDto;
       menuCodes: string[];
+      /** Left out for Super Admin, which always allows everything. */
+      permissionCodes?: string[];
     }) => {
       const rest: Partial<AccessRoleDto> = { ...data };
       delete rest.code;
@@ -82,6 +97,9 @@ export const useSaveRole = () =>
         ? await accessSettingsApi.updateRole(id, rest)
         : await accessSettingsApi.createRole(data);
       await accessSettingsApi.setRoleMenus(role.id, menuCodes);
+      if (permissionCodes) {
+        await accessSettingsApi.setRolePermissions(role.id, permissionCodes);
+      }
     },
     "Role saved",
   );

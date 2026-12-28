@@ -164,6 +164,8 @@ export const authOptions: AuthOptions = {
   },
   pages: {
     signIn: "/login",
+    // Replaces NextAuth's unstyled "Are you sure?" page.
+    signOut: "/signout",
   },
   secret: process.env.NEXTAUTH_SECRET,
   session: { strategy: "jwt", maxAge: 7 * 24 * 60 * 60 },

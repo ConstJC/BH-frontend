@@ -67,3 +67,33 @@ export async function updatePropertyGroup(
         : undefined),
   };
 }
+
+/** An invitation to join an organization that the caller has not answered. */
+export interface PendingInvitation {
+  id: string;
+  invitedAt: string;
+  role: { code: string; name: string };
+  hasAllProperties: boolean;
+  propertyGroup: { id: string; groupName: string };
+}
+
+export async function listInvitations(): Promise<PendingInvitation[]> {
+  const { data } = await apiClient.get<{ data: PendingInvitation[] }>(
+    `${API_ENDPOINTS.PROPERTY_GROUPS}/invitations`,
+  );
+  return data.data ?? [];
+}
+
+export async function acceptInvitation(id: string): Promise<void> {
+  await apiClient.post(
+    `${API_ENDPOINTS.PROPERTY_GROUPS}/invitations/${id}/accept`,
+    {},
+  );
+}
+
+export async function declineInvitation(id: string): Promise<void> {
+  await apiClient.post(
+    `${API_ENDPOINTS.PROPERTY_GROUPS}/invitations/${id}/decline`,
+    {},
+  );
+}

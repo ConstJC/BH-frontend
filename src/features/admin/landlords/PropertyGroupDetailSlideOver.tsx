@@ -99,15 +99,25 @@ export function PropertyGroupDetailSlideOver({
             )}
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            <StatusBadge
-              status={
-                group.status === "SUSPENDED" ? "USER_INACTIVE" : "USER_ACTIVE"
-              }
-            />
-            <StatusBadge
-              status={`SUB_${group.subscription.status}`.toUpperCase()}
-            />
+          <div className="flex flex-wrap gap-x-6 gap-y-2">
+            <div>
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Account
+              </p>
+              <StatusBadge
+                status={
+                  group.status === "SUSPENDED" ? "USER_INACTIVE" : "USER_ACTIVE"
+                }
+              />
+            </div>
+            <div>
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Subscription
+              </p>
+              <StatusBadge
+                status={`SUB_${group.subscription.status}`.toUpperCase()}
+              />
+            </div>
           </div>
 
           <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
@@ -115,9 +125,11 @@ export function PropertyGroupDetailSlideOver({
               Owner
             </p>
             <p className="mt-1 text-sm font-semibold text-slate-900">
-              {group.owner.firstName} {group.owner.lastName}
+              {group.owner
+                ? `${group.owner.firstName} ${group.owner.lastName}`
+                : "No owner"}
             </p>
-            <p className="text-sm text-slate-700">{group.owner.email}</p>
+            <p className="text-sm text-slate-700">{group.owner?.email}</p>
           </div>
 
           <div className="grid grid-cols-3 gap-3">

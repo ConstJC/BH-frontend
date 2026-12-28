@@ -6,9 +6,15 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { EmptyState } from "@/components/common/EmptyState";
 import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
-import { useInvoices, usePayments } from "@/features/landlord/hooks/usePayments";
+import { toast } from "sonner";
+import {
+  useInvoices,
+  usePayments,
+  useRunBilling,
+} from "@/features/landlord/hooks/usePayments";
+import { useMyOrgRole } from "@/features/landlord/hooks/useMembers";
 import { formatDate, formatPeriod, formatPeso } from "@/lib/utils";
-import type { Invoice, Payment } from "@/types/domain.types";
+import type { BillingRunReport, Invoice, Payment } from "@/types/domain.types";
 
 /**
  * Rent collection.
@@ -27,6 +33,21 @@ import type { Invoice, Payment } from "@/types/domain.types";
 
 type Tab = "outstanding" | "received";
 
+/** One plain sentence about what the run changed, or that it found nothing. */
+function summariseRun(r: BillingRunReport): string {
+  const parts: string[] = [];
+  if (r.invoicesCreated) parts.push(`${r.invoicesCreated} created`);
+  if (r.invoicesIssued) parts.push(`${r.invoicesIssued} issued`);
+  if (r.invoicesMarkedOverdue)
+    parts.push(`${r.invoicesMarkedOverdue} marked overdue`);
+  if (r.lateFeesApplied) parts.push(`${r.lateFeesApplied} late fees`);
+  if (r.utilityRunsNeedingReview)
+    parts.push(`${r.utilityRunsNeedingReview} utility runs need review`);
+  return parts.length
+    ? `Billing run done: ${parts.join(", ")}.`
+    : "Billing run done: nothing needed changing.";
+}
+
 export default function PaymentsPage() {
   const params = useParams<{ pgId: string }>();
   const pgId = params?.pgId ?? "";
@@ -34,6 +55,18 @@ export default function PaymentsPage() {
 
   const [tab, setTab] = useState<Tab>("outstanding");
   const [search, setSearch] = useState("");
+
+  const isOwner = useMyOrgRole(pgId) === "OWNER";
+  const runBilling = useRunBilling(pgId);
+
+  const handleRunBilling = () =>
+    runBilling.mutate(undefined, {
+      onSuccess: (report) => toast.success(summariseRun(report)),
+      onError: (err) =>
+        toast.error(
+          err instanceof Error ? err.message : "Could not run billing.",
+        ),
+    });
 
   const invoicesQuery = useInvoices(pgId, { limit: 100 });
   const paymentsQuery = usePayments(pgId);
@@ -59,7 +92,8 @@ export default function PaymentsPage() {
         .filter((i) => ["ISSUED", "PARTIAL", "OVERDUE"].includes(i.status))
         .sort((a, b) => {
           // Overdue first, then by due date: the collection worklist order.
-          const overdue = Number(b.status === "OVERDUE") - Number(a.status === "OVERDUE");
+          const overdue =
+            Number(b.status === "OVERDUE") - Number(a.status === "OVERDUE");
           if (overdue !== 0) return overdue;
           return (a.dueDate ?? "").localeCompare(b.dueDate ?? "");
         }),
@@ -101,7 +135,10 @@ export default function PaymentsPage() {
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <PageHeader title="Payments" description="Rent owed and rent received" />
+        <PageHeader
+          title="Payments"
+          description="Rent owed and rent received"
+        />
         <LoadingSkeleton />
       </div>
     );
@@ -110,7 +147,10 @@ export default function PaymentsPage() {
   if (error) {
     return (
       <div className="space-y-6">
-        <PageHeader title="Payments" description="Rent owed and rent received" />
+        <PageHeader
+          title="Payments"
+          description="Rent owed and rent received"
+        />
         <EmptyState
           title="We could not load rent collection"
           description={
@@ -141,13 +181,26 @@ export default function PaymentsPage() {
         title="Payments"
         description="Rent owed and rent received"
         action={
-          <button
-            type="button"
-            onClick={() => router.push(`/${pgId}/payments/new`)}
-            className="rounded-md bg-primary-700 px-4 py-2 text-sm font-medium text-white hover:bg-primary-600"
-          >
-            Record a payment
-          </button>
+          <div className="flex gap-2">
+            {isOwner && (
+              <button
+                type="button"
+                onClick={handleRunBilling}
+                disabled={runBilling.isPending}
+                title="Create, issue and age this month's invoices now. Safe to repeat."
+                className="rounded-md border border-primary-700 px-4 py-2 text-sm font-medium text-primary-700 hover:bg-primary-50 disabled:opacity-60"
+              >
+                {runBilling.isPending ? "Running…" : "Run billing"}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => router.push(`/${pgId}/payments/new`)}
+              className="rounded-md bg-primary-700 px-4 py-2 text-sm font-medium text-white hover:bg-primary-600"
+            >
+              Record a payment
+            </button>
+          </div>
         }
       />
 
@@ -155,7 +208,11 @@ export default function PaymentsPage() {
           conflating them is what v2.1's single table forced. */}
       <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Tile label="Billed" value={formatPeso(totals?.billed ?? 0)} />
-        <Tile label="Collected" value={formatPeso(totals?.paid ?? 0)} tone="good" />
+        <Tile
+          label="Collected"
+          value={formatPeso(totals?.paid ?? 0)}
+          tone="good"
+        />
         <Tile
           label="Outstanding"
           value={formatPeso(totals?.outstanding ?? 0)}
@@ -164,9 +221,7 @@ export default function PaymentsPage() {
         <Tile
           label="Overdue bills"
           value={String(invoices.filter((i) => i.status === "OVERDUE").length)}
-          tone={
-            invoices.some((i) => i.status === "OVERDUE") ? "bad" : "good"
-          }
+          tone={invoices.some((i) => i.status === "OVERDUE") ? "bad" : "good"}
         />
       </dl>
 
@@ -182,7 +237,10 @@ export default function PaymentsPage() {
           </p>
           <ul className="mt-3 space-y-2">
             {awaitingReview.map((p) => (
-              <li key={p.id} className="flex flex-wrap items-center gap-3 text-sm">
+              <li
+                key={p.id}
+                className="flex flex-wrap items-center gap-3 text-sm"
+              >
                 <button
                   type="button"
                   onClick={() => router.push(`/${pgId}/payments/${p.id}`)}
@@ -204,10 +262,16 @@ export default function PaymentsPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex rounded-md border border-slate-300 bg-white p-0.5">
-          <TabButton active={tab === "outstanding"} onClick={() => setTab("outstanding")}>
+          <TabButton
+            active={tab === "outstanding"}
+            onClick={() => setTab("outstanding")}
+          >
             Outstanding ({outstanding.length})
           </TabButton>
-          <TabButton active={tab === "received"} onClick={() => setTab("received")}>
+          <TabButton
+            active={tab === "received"}
+            onClick={() => setTab("received")}
+          >
             Received ({payments.length})
           </TabButton>
         </div>
@@ -236,7 +300,9 @@ export default function PaymentsPage() {
   );
 }
 
-function tenantName(lease?: { tenant: { firstName: string; lastName: string } }) {
+function tenantName(lease?: {
+  tenant: { firstName: string; lastName: string };
+}) {
   if (!lease) return "";
   return `${lease.tenant.firstName} ${lease.tenant.lastName}`;
 }
@@ -281,7 +347,9 @@ function TabButton({
       onClick={onClick}
       aria-pressed={active}
       className={`rounded px-3 py-1.5 text-sm font-medium ${
-        active ? "bg-primary-700 text-white" : "text-slate-700 hover:bg-slate-50"
+        active
+          ? "bg-primary-700 text-white"
+          : "text-slate-700 hover:bg-slate-50"
       }`}
     >
       {children}
@@ -344,7 +412,9 @@ function OutstandingTable({
                 {formatPeso(invoice.total)}
               </td>
               <td className="px-4 py-3 text-right font-medium tabular-nums">
-                {formatPeso(invoice.balance ?? invoice.total - invoice.amountPaid)}
+                {formatPeso(
+                  invoice.balance ?? invoice.total - invoice.amountPaid,
+                )}
               </td>
               <td className="px-4 py-3">
                 <StatusBadge status={invoice.status} />

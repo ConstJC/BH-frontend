@@ -89,6 +89,13 @@ export function UserDetailSlideOver({
                 {d.role === "ADMIN" ? "Admin" : "User"}
               </Field>
               <Field label="User type">{d.userType.replace("_", " ")}</Field>
+              {d.userType === "SYSTEM_ADMIN" && (
+                <Field label="Team roles">
+                  {d.accessRoles.length
+                    ? d.accessRoles.map((r) => r.name).join(", ")
+                    : "None — cannot use the console"}
+                </Field>
+              )}
               <Field label="Joined">{formatDate(d.createdAt)}</Field>
               <Field label="Last updated">{formatDate(d.updatedAt)}</Field>
               <Field label="Failed logins">{d.failedLoginAttempts}</Field>
