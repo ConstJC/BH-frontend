@@ -3,6 +3,7 @@ import type {
   Property,
   Unit,
   OrgMember,
+  OrgRole,
   Tenant,
   Lease,
   Payment,
@@ -23,6 +24,7 @@ import type {
   CloseLeaseDto,
   RenewLeaseDto,
   AddRentScheduleDto,
+  BillingRunReport,
   Invoice,
   InvoiceListMeta,
   InvoiceStatus,
@@ -74,9 +76,16 @@ export interface OfferedPlan {
   currencyCode: string;
   billingInterval: "MONTHLY" | "ANNUAL" | string;
   trialDays: number;
+  /** False for a plan an admin assigns, so its price is not a list price. */
+  isPublic: boolean;
   /** 0 means unlimited. */
   propertyLimit: number;
+  /** Spaces in total: whole units plus bed slots. */
   unitLimit: number;
+  /** Spaces in one property. 0 means no per-property cap. */
+  unitLimitPerProperty?: number;
+  /** Accounts including the owner. 0 means unlimited. */
+  memberLimit?: number;
   tenantLimit: number;
   features: string[];
 }
@@ -233,6 +242,132 @@ export async function deleteUnit(pgId: string, unitId: string): Promise<void> {
 export async function getMembers(pgId: string): Promise<OrgMember[]> {
   const { data } = await apiClient.get(`/property-groups/${pgId}/members`);
   return unwrapList<OrgMember>(data);
+}
+
+export type ReportKind = "income" | "occupancy" | "receivables";
+
+export interface LandlordReports {
+  generatedAt: string;
+  currencyCode: string;
+  timezone: string;
+  income: {
+    months: {
+      month: string;
+      collected: number;
+      refunded: number;
+      net: number;
+    }[];
+    byProperty: {
+      propertyId: string;
+      propertyName: string;
+      collected: number;
+      refunded: number;
+      net: number;
+    }[];
+    totals: { collected: number; refunded: number; net: number };
+  };
+  occupancy: {
+    properties: {
+      propertyId: string;
+      propertyName: string;
+      spaces: number;
+      occupied: number;
+      vacant: number;
+      unavailable: number;
+      rate: number;
+    }[];
+    totals: { spaces: number; occupied: number; vacant: number; rate: number };
+  };
+  receivables: {
+    buckets: { key: string; label: string; count: number; amount: number }[];
+    total: number;
+    count: number;
+    invoices: {
+      id: string;
+      invoiceNumber: string | null;
+      tenantName: string;
+      propertyName: string;
+      unitName: string;
+      dueDate: string | null;
+      daysLate: number;
+      balance: number;
+    }[];
+  };
+}
+
+export async function getReports(
+  pgId: string,
+  months: number,
+): Promise<LandlordReports> {
+  const { data } = await apiClient.get(`/property-groups/${pgId}/reports`, {
+    params: { months },
+  });
+  return unwrap<LandlordReports>(data);
+}
+
+/** Saves one report as a CSV file through the browser. */
+export async function downloadReport(
+  pgId: string,
+  report: ReportKind,
+  months: number,
+): Promise<void> {
+  const response = await apiClient.get<Blob>(
+    `/property-groups/${pgId}/reports/export`,
+    { params: { report, months }, responseType: "blob" },
+  );
+  const disposition = String(response.headers["content-disposition"] ?? "");
+  const filename =
+    /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? `${report}.csv`;
+  const url = URL.createObjectURL(response.data);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+export interface InviteMemberPayload {
+  email: string;
+  roleCode: OrgRole;
+  hasAllProperties?: boolean;
+  propertyIds?: string[];
+}
+
+export async function inviteMember(
+  pgId: string,
+  payload: InviteMemberPayload,
+): Promise<void> {
+  await apiClient.post(`/property-groups/${pgId}/members`, payload);
+}
+
+export async function updateMemberRole(
+  pgId: string,
+  memberId: string,
+  roleCode: OrgRole,
+): Promise<void> {
+  await apiClient.patch(`/property-groups/${pgId}/members/${memberId}`, {
+    roleCode,
+  });
+}
+
+export async function setMemberPropertyAccess(
+  pgId: string,
+  memberId: string,
+  payload: { hasAllProperties: boolean; propertyIds?: string[] },
+): Promise<void> {
+  await apiClient.put(
+    `/property-groups/${pgId}/members/${memberId}/property-access`,
+    payload,
+  );
+}
+
+export async function removeMember(
+  pgId: string,
+  memberId: string,
+): Promise<void> {
+  await apiClient.delete(`/property-groups/${pgId}/members/${memberId}`);
 }
 
 export async function getTenants(pgId: string): Promise<Tenant[]> {
@@ -569,6 +704,35 @@ export async function issueInvoice(
   return unwrap<Invoice>(data);
 }
 
+export interface RefundPaymentInput {
+  reason: string;
+  /** Omit to refund everything not yet refunded. */
+  amount?: number;
+  reference?: string;
+}
+
+/** Full or partial refund. Allocations the refund uncovers go back on the bills. */
+export async function refundPayment(
+  pgId: string,
+  paymentId: string,
+  input: RefundPaymentInput,
+): Promise<Payment> {
+  const { data } = await apiClient.post(
+    `/property-groups/${pgId}/payments/${paymentId}/refund`,
+    input,
+  );
+  return unwrap<Payment>(data);
+}
+
+/** Runs one billing cycle for the org. Idempotent, so it is safe to repeat. */
+export async function runBilling(pgId: string): Promise<BillingRunReport> {
+  const { data } = await apiClient.post(
+    `/property-groups/${pgId}/billing/run`,
+    {},
+  );
+  return unwrap<BillingRunReport>(data);
+}
+
 export const landlordApi = {
   getOverviewStats,
   getSubscription,
@@ -587,6 +751,12 @@ export const landlordApi = {
   updateUnit,
   deleteUnit,
   getMembers,
+  getReports,
+  downloadReport,
+  inviteMember,
+  updateMemberRole,
+  setMemberPropertyAccess,
+  removeMember,
   getTenants,
   getTenant,
   createTenant,
@@ -614,4 +784,6 @@ export const landlordApi = {
   getInvoices,
   getInvoice,
   issueInvoice,
+  runBilling,
+  refundPayment,
 };

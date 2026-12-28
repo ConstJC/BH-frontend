@@ -48,7 +48,14 @@ apiClient.interceptors.response.use(
       if (typeof window !== "undefined") {
         const pgId = window.location.pathname.split("/")[1];
         const inPropertyGroup =
-          pgId && !["dashboard", "portal", "login", "forbidden"].includes(pgId);
+          pgId &&
+          ![
+            "dashboard",
+            "portal",
+            "login",
+            "forbidden",
+            "select-group",
+          ].includes(pgId);
         toast.error(normalizeApiError(err).message, {
           ...(inPropertyGroup
             ? {

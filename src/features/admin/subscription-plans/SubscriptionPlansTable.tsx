@@ -21,8 +21,11 @@ import { getSubscriptionPlansColumns } from "./SubscriptionPlansTableColumns";
 import { SubscriptionPlanFormSheet } from "./SubscriptionPlanFormSheet";
 import { DeleteOrDeactivatePlanDialog } from "./DeleteOrDeactivatePlanDialog";
 import { RefreshCw } from "lucide-react";
+import { useCan } from "@/features/admin/hooks/useAdminAccess";
+import { ADMIN_PERMISSION } from "@/lib/api/admin-access.api";
 
 export function SubscriptionPlansTable() {
+  const can = useCan();
   const [selectedCount, setSelectedCount] = useState(0);
   const [search, setSearch] = useState("");
   const [includeInactive, setIncludeInactive] = useState(false);
@@ -38,8 +41,9 @@ export function SubscriptionPlansTable() {
     limit: pagination.limit,
     search: debouncedSearch || undefined,
     includeInactive,
-    sort: "createdAt",
-    order: "desc",
+    // The order landlords see on the pricing page.
+    sort: "sortOrder",
+    order: "asc",
   });
 
   const createMutation = useCreateSubscriptionPlan();
@@ -72,6 +76,7 @@ export function SubscriptionPlansTable() {
   }
 
   const columns = getSubscriptionPlansColumns({
+    canEdit: can(ADMIN_PERMISSION.PLAN_EDIT),
     onEdit: (plan) => {
       setSelected(plan);
       setFormOpen(true);
@@ -125,16 +130,18 @@ export function SubscriptionPlansTable() {
             </span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              setSelected(null);
-              setFormOpen(true);
-            }}
-            className="h-10 rounded-md bg-primary-700 px-4 text-sm font-semibold text-white hover:bg-primary-600"
-          >
-            Create Plan
-          </button>
+          {can(ADMIN_PERMISSION.PLAN_CREATE) && (
+            <button
+              type="button"
+              onClick={() => {
+                setSelected(null);
+                setFormOpen(true);
+              }}
+              className="h-10 rounded-md bg-primary-700 px-4 text-sm font-semibold text-white hover:bg-primary-600"
+            >
+              Create Plan
+            </button>
+          )}
         </div>
       </div>
 

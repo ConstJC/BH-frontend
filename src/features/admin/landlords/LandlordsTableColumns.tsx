@@ -12,9 +12,12 @@ function subKey(status: string) {
 export function getLandlordsColumns({
   onViewDetails,
   onToggleSuspend,
+  canSuspend,
 }: {
   onViewDetails: (g: AdminPropertyGroup) => void;
   onToggleSuspend: (g: AdminPropertyGroup) => void;
+  /** Holds the suspend permission (and edit, which the API also needs). */
+  canSuspend: boolean;
 }): ColumnDef<AdminPropertyGroup>[] {
   return [
     {
@@ -29,19 +32,26 @@ export function getLandlordsColumns({
     {
       header: "Owner",
       id: "ownerName",
-      accessorFn: (g) => `${g.owner.firstName} ${g.owner.lastName}`.trim(),
+      accessorFn: (g) =>
+        g.owner
+          ? `${g.owner.firstName} ${g.owner.lastName}`.trim()
+          : "No owner",
       cell: ({ row }) => (
         <span className="text-slate-900">
-          {`${row.original.owner.firstName} ${row.original.owner.lastName}`.trim()}
+          {row.original.owner
+            ? `${row.original.owner.firstName} ${row.original.owner.lastName}`.trim()
+            : "No owner"}
         </span>
       ),
     },
     {
       header: "Owner Email",
       id: "ownerEmail",
-      accessorFn: (g) => g.owner.email,
+      accessorFn: (g) => g.owner?.email ?? "—",
       cell: ({ row }) => (
-        <span className="text-slate-700">{row.original.owner.email}</span>
+        <span className="text-slate-700">
+          {row.original.owner?.email ?? "—"}
+        </span>
       ),
     },
     {
@@ -50,12 +60,14 @@ export function getLandlordsColumns({
       accessorFn: (g) => g.subscription.planName,
       cell: ({ row }) => (
         <span className="text-slate-700">
-          {row.original.subscription.planName}
+          {row.original.subscription.planName === "UNKNOWN"
+            ? "No plan (Free limits)"
+            : row.original.subscription.planName}
         </span>
       ),
     },
     {
-      header: "Status",
+      header: "Account",
       id: "status",
       accessorFn: (g) =>
         g.status === "SUSPENDED" ? "USER_INACTIVE" : "USER_ACTIVE",
@@ -70,7 +82,7 @@ export function getLandlordsColumns({
       ),
     },
     {
-      header: "Sub Status",
+      header: "Subscription",
       id: "subStatus",
       accessorFn: (g) => subKey(g.subscription.status),
       cell: ({ row }) => (
@@ -133,13 +145,15 @@ export function getLandlordsColumns({
           >
             View
           </button>
-          <button
-            type="button"
-            onClick={() => onToggleSuspend(row.original)}
-            className="rounded-md bg-primary-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-600"
-          >
-            {row.original.status === "SUSPENDED" ? "Reactivate" : "Suspend"}
-          </button>
+          {canSuspend && (
+            <button
+              type="button"
+              onClick={() => onToggleSuspend(row.original)}
+              className="rounded-md bg-primary-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-600"
+            >
+              {row.original.status === "SUSPENDED" ? "Reactivate" : "Suspend"}
+            </button>
+          )}
         </div>
       ),
     },

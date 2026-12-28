@@ -10,7 +10,12 @@ import {
   useInvoices,
   useRecordPayment,
 } from "@/features/landlord/hooks/usePayments";
-import { formatDate, formatPeriod, formatPeso, todayLocalISO } from "@/lib/utils";
+import {
+  formatDate,
+  formatPeriod,
+  formatPeso,
+  todayLocalISO,
+} from "@/lib/utils";
 import type { PaymentMethod } from "@/types/domain.types";
 import { SearchSelect } from "@/components/ui/search-select";
 
@@ -65,9 +70,7 @@ export default function RecordPaymentPage() {
     (preset ? String(preset.balance ?? preset.total - preset.amountPaid) : "");
   const targetInvoiceId = targetEdit ?? preset?.id ?? "";
   const [method, setMethod] = useState<PaymentMethod>("CASH");
-  const [receivedAt, setReceivedAt] = useState(
-    todayLocalISO(),
-  );
+  const [receivedAt, setReceivedAt] = useState(todayLocalISO());
   const [reference, setReference] = useState("");
 
   const leaseOptions = useMemo(() => {
@@ -80,7 +83,9 @@ export default function RecordPaymentPage() {
       const existing = byLease.get(invoice.leaseId);
       const label = invoice.lease
         ? `${invoice.lease.tenant.firstName} ${invoice.lease.tenant.lastName} · ${invoice.lease.unit.unitName}${
-            invoice.lease.unitSlot ? ` · ${invoice.lease.unitSlot.slotLabel}` : ""
+            invoice.lease.unitSlot
+              ? ` · ${invoice.lease.unitSlot.slotLabel}`
+              : ""
           }`
         : invoice.leaseId;
       byLease.set(invoice.leaseId, {
@@ -116,7 +121,11 @@ export default function RecordPaymentPage() {
         // An explicit target settles that bill; otherwise the server applies
         // the money oldest-bill-first.
         ...(targetInvoiceId
-          ? { allocations: [{ invoiceId: targetInvoiceId, amount: parsedAmount }] }
+          ? {
+              allocations: [
+                { invoiceId: targetInvoiceId, amount: parsedAmount },
+              ],
+            }
           : {}),
       },
       {
@@ -157,7 +166,9 @@ export default function RecordPaymentPage() {
     );
   }
 
-  const selectedInvoice = invoicesForLease.find((i) => i.id === targetInvoiceId);
+  const selectedInvoice = invoicesForLease.find(
+    (i) => i.id === targetInvoiceId,
+  );
 
   return (
     <div className="space-y-6">
@@ -222,7 +233,9 @@ export default function RecordPaymentPage() {
                 const invoice = invoicesForLease.find((i) => i.id === v);
                 if (invoice) {
                   setAmount(
-                    String(invoice.balance ?? invoice.total - invoice.amountPaid),
+                    String(
+                      invoice.balance ?? invoice.total - invoice.amountPaid,
+                    ),
                   );
                 }
               }}
@@ -370,11 +383,15 @@ export default function RecordPaymentPage() {
                   </p>
                   <p className="text-xs text-slate-500">
                     {formatPeriod(invoice.periodStart, invoice.periodEnd)}
-                    {invoice.dueDate ? ` · due ${formatDate(invoice.dueDate)}` : ""}
+                    {invoice.dueDate
+                      ? ` · due ${formatDate(invoice.dueDate)}`
+                      : ""}
                   </p>
                 </div>
                 <span className="tabular-nums text-slate-700">
-                  {formatPeso(invoice.balance ?? invoice.total - invoice.amountPaid)}
+                  {formatPeso(
+                    invoice.balance ?? invoice.total - invoice.amountPaid,
+                  )}
                 </span>
               </li>
             ))}

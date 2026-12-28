@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { Plus, Building2 } from "lucide-react";
 import { ROUTES } from "@/lib/constants";
 import { SlideOver } from "@/components/common/SlideOver";
+import { PendingInvitations } from "@/features/property-groups/PendingInvitations";
 import { EmptyState } from "@/components/common/EmptyState";
 import { TableSkeleton } from "@/components/common/LoadingSkeleton";
 import {
@@ -118,6 +119,8 @@ export function PropertyGroupsPage() {
           New group
         </button>
       </div>
+
+      <PendingInvitations />
 
       {isLoading && <TableSkeleton rows={4} />}
 

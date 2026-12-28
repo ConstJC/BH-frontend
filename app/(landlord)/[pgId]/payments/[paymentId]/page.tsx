@@ -11,6 +11,8 @@ import {
   usePayment,
   useRejectPayment,
 } from "@/features/landlord/hooks/usePayments";
+import { RefundSection } from "@/features/landlord/payments/RefundSection";
+import { useMyOrgRole } from "@/features/landlord/hooks/useMembers";
 import { formatDate, formatPeso } from "@/lib/utils";
 
 /**
@@ -28,7 +30,13 @@ export default function PaymentDetailPage() {
   const paymentId = params?.paymentId ?? "";
   const router = useRouter();
 
-  const { data: payment, isLoading, error, refetch } = usePayment(pgId, paymentId);
+  const {
+    data: payment,
+    isLoading,
+    error,
+    refetch,
+  } = usePayment(pgId, paymentId);
+  const isOwner = useMyOrgRole(pgId) === "OWNER";
   const confirm = useConfirmPayment(pgId);
   const reject = useRejectPayment(pgId);
   const [rejectReason, setRejectReason] = useState("");
@@ -50,7 +58,9 @@ export default function PaymentDetailPage() {
         <EmptyState
           title="We could not load this payment"
           description={
-            error instanceof Error ? error.message : "The payment was not found."
+            error instanceof Error
+              ? error.message
+              : "The payment was not found."
           }
           action={
             <button
@@ -184,6 +194,8 @@ export default function PaymentDetailPage() {
         </dl>
       </section>
 
+      <RefundSection pgId={pgId} payment={payment} canRefund={isOwner} />
+
       <section className="rounded-lg border border-slate-200 bg-white p-5">
         <h2 className="text-sm font-semibold text-slate-900">Tenant</h2>
         <dl className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2">
@@ -191,11 +203,16 @@ export default function PaymentDetailPage() {
             label="Name"
             value={`${payment.lease.tenant.firstName} ${payment.lease.tenant.lastName}`}
           />
-          <Field label="Lease" value={payment.lease.leaseNumber ?? payment.lease.id} />
+          <Field
+            label="Lease"
+            value={payment.lease.leaseNumber ?? payment.lease.id}
+          />
           <Field
             label="Unit"
             value={`${payment.lease.unit.unitName}${
-              payment.lease.unitSlot ? ` · ${payment.lease.unitSlot.slotLabel}` : ""
+              payment.lease.unitSlot
+                ? ` · ${payment.lease.unitSlot.slotLabel}`
+                : ""
             }`}
           />
           <Field
@@ -206,7 +223,9 @@ export default function PaymentDetailPage() {
         <div className="mt-4 flex gap-2">
           <button
             type="button"
-            onClick={() => router.push(`/${pgId}/tenants/${payment.lease.tenant.id}`)}
+            onClick={() =>
+              router.push(`/${pgId}/tenants/${payment.lease.tenant.id}`)
+            }
             className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
           >
             View tenant

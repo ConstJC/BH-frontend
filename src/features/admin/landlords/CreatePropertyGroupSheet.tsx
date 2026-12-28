@@ -3,11 +3,15 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus } from "lucide-react";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { SlideOver } from "@/components/common/SlideOver";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SearchSelect } from "@/components/ui/search-select";
+import { useAdminUsers } from "@/features/admin/hooks/useAdminUsers";
+import { useCan } from "@/features/admin/hooks/useAdminAccess";
+import { ADMIN_PERMISSION } from "@/lib/api/admin-access.api";
 import { useCreateAdminPropertyGroup } from "@/features/admin/hooks/usePropertyGroups";
 import {
   createAdminPropertyGroupSchema,
@@ -23,9 +27,7 @@ const defaultValues: CreateAdminPropertyGroupDto = {
   groupName: "",
   currencyCode: "PHP",
   timezone: "Asia/Manila",
-  ownerFirstName: "",
-  ownerLastName: "",
-  ownerEmail: "",
+  ownerUserId: "",
 };
 
 export function CreatePropertyGroupSheet({
@@ -37,11 +39,25 @@ export function CreatePropertyGroupSheet({
     register,
     handleSubmit,
     reset,
+    control,
+    setValue,
     formState: { errors },
   } = useForm<CreateAdminPropertyGroupDto>({
     resolver: zodResolver(createAdminPropertyGroupSchema),
     defaultValues,
   });
+
+  const ownerUserId = useWatch({ control, name: "ownerUserId" });
+  // ponytail: one page of 1000 filtered in the browser; server search when there are more.
+  const landlords = useAdminUsers({
+    userType: "LANDLORD",
+    page: 1,
+    limit: 1000,
+  });
+  // A landlord can create only one group, so those who have one are left out.
+  const owners = (landlords.data?.data ?? []).filter(
+    (user) => !user._count?.propertyGroups,
+  );
 
   const handleClose = () => {
     reset(defaultValues);
@@ -51,6 +67,7 @@ export function CreatePropertyGroupSheet({
   const onSubmit = async (values: CreateAdminPropertyGroupDto) => {
     const payload: CreateAdminPropertyGroupDto = {
       ...values,
+      ownerUserId: values.ownerUserId || undefined,
       groupName: values.groupName.trim(),
       currencyCode: values.currencyCode.trim().toUpperCase(),
       timezone: values.timezone.trim(),
@@ -93,36 +110,34 @@ export function CreatePropertyGroupSheet({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label htmlFor="ownerFirstName">Owner First Name</Label>
-            <Input id="ownerFirstName" {...register("ownerFirstName")} />
-            {errors.ownerFirstName && (
-              <p className="text-xs text-danger-600">
-                {errors.ownerFirstName.message}
-              </p>
-            )}
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="ownerLastName">Owner Last Name</Label>
-            <Input id="ownerLastName" {...register("ownerLastName")} />
-            {errors.ownerLastName && (
-              <p className="text-xs text-danger-600">
-                {errors.ownerLastName.message}
-              </p>
-            )}
-          </div>
-        </div>
-
         <div className="space-y-1.5">
-          <Label htmlFor="ownerEmail">Owner Email</Label>
-          <Input id="ownerEmail" type="email" {...register("ownerEmail")} />
+          <Label htmlFor="ownerUserId">Owner (optional)</Label>
+          <SearchSelect
+            id="ownerUserId"
+            placeholder={
+              landlords.isLoading ? "Loading..." : "Search landlords"
+            }
+            emptyText="No landlord without a property group"
+            value={ownerUserId ?? ""}
+            onChange={(id) =>
+              setValue("ownerUserId", id, { shouldValidate: true })
+            }
+            options={[
+              { value: "", label: "No owner yet" },
+              ...owners.map((user) => ({
+                value: user.id,
+                label: `${user.firstName} ${user.lastName}`,
+                description: user.email,
+              })),
+            ]}
+          />
           <p className="text-xs text-slate-500">
-            The owner receives an email with a link to set their password.
+            Only landlords without a property group are listed. Add new
+            landlords under Users.
           </p>
-          {errors.ownerEmail && (
+          {errors.ownerUserId && (
             <p className="text-xs text-danger-600">
-              {errors.ownerEmail.message}
+              {errors.ownerUserId.message}
             </p>
           )}
         </div>
@@ -142,6 +157,8 @@ export function CreatePropertyGroupSheet({
 
 export function CreatePropertyGroupButton() {
   const [open, setOpen] = useState(false);
+  const can = useCan();
+  if (!can(ADMIN_PERMISSION.ORG_CREATE)) return null;
 
   return (
     <>

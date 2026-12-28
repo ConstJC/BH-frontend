@@ -19,12 +19,15 @@ export function getUsersColumns({
   onEdit,
   onResendInvite,
   onToggleStatus,
+  canEdit,
 }: {
   currentUserId?: string;
   onViewDetails: (u: AdminUser) => void;
   onEdit: (u: AdminUser) => void;
   onResendInvite: (u: AdminUser) => void;
   onToggleStatus: (u: AdminUser) => void;
+  /** Holds the edit-users permission; hides the buttons the API would refuse. */
+  canEdit: boolean;
 }): ColumnDef<AdminUser>[] {
   return [
     {
@@ -47,6 +50,32 @@ export function getUsersColumns({
       header: "UserType",
       accessorKey: "userType",
       cell: ({ row }) => <StatusBadge status={row.original.userType} />,
+    },
+    {
+      header: "Team roles",
+      id: "teamRoles",
+      enableSorting: false,
+      cell: ({ row }) =>
+        row.original.userType === "SYSTEM_ADMIN" ? (
+          row.original.accessRoles.length ? (
+            <div className="flex flex-wrap gap-1">
+              {row.original.accessRoles.map((r) => (
+                <span
+                  key={r.id}
+                  className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-700"
+                >
+                  {r.name}
+                </span>
+              ))}
+            </div>
+          ) : (
+            <span className="text-xs font-medium text-danger-600">
+              No role — cannot use the console
+            </span>
+          )
+        ) : (
+          <span className="text-slate-400">—</span>
+        ),
     },
     {
       header: "Status",
@@ -79,7 +108,7 @@ export function getUsersColumns({
       enableSorting: false,
       cell: ({ row }) => {
         const u = row.original;
-        const canToggle = !currentUserId || u.id !== currentUserId;
+        const canToggle = canEdit && (!currentUserId || u.id !== currentUserId);
         return (
           <div className="flex flex-wrap items-center justify-center gap-2">
             <button
@@ -89,14 +118,16 @@ export function getUsersColumns({
             >
               View
             </button>
-            <button
-              type="button"
-              onClick={() => onEdit(u)}
-              className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              Edit
-            </button>
-            {u.inviteStatus && (
+            {canEdit && (
+              <button
+                type="button"
+                onClick={() => onEdit(u)}
+                className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Edit
+              </button>
+            )}
+            {canEdit && u.inviteStatus && (
               <button
                 type="button"
                 onClick={() => onResendInvite(u)}

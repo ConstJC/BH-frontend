@@ -2,7 +2,7 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import { StatusBadge } from "@/components/common/StatusBadge";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import { formatCurrency, formatDate, intervalUnit } from "@/lib/utils";
 import type { AdminSubscription } from "@/types/domain.types";
 
 function subKey(status: string) {
@@ -34,12 +34,16 @@ export function getSubscriptionsColumns({
       ),
     },
     {
-      header: "Price/mo",
+      header: "Price",
       id: "price",
       accessorFn: (s) => s.plan.priceAmount,
       cell: ({ row }) => (
         <span className="text-slate-700">
           {formatCurrency(row.original.plan.priceAmount, "PHP")}
+          <span className="text-xs text-slate-500">
+            {" "}
+            / {intervalUnit(row.original.plan.billingInterval)}
+          </span>
         </span>
       ),
     },

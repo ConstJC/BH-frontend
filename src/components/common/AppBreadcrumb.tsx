@@ -24,8 +24,8 @@ const ADMIN_LABELS: Record<string, string> = {
   reports: "Reports",
   profile: "My Profile",
   settings: "Settings",
-  roles: "Roles",
-  menus: "Menus",
+  roles: "Team roles",
+  menus: "Admin menus",
 };
 
 const LANDLORD_LABELS: Record<string, string> = {

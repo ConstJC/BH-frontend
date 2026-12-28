@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { adminApi, type PropertyGroupFilters } from "@/lib/api/admin.api";
 import type { CreateAdminPropertyGroupDto } from "@/lib/validations/admin.schema";
+import type { OrgSuspensionReason } from "@/types/domain.types";
 
 export const adminPropertyGroupKeys = {
   all: () => ["adminPropertyGroups"] as const,
@@ -26,11 +27,21 @@ export function useUpdatePropertyGroupStatus() {
       id,
       status,
       notes,
+      suspensionReason,
+      suspensionNote,
     }: {
       id: string;
       status: "ACTIVE" | "SUSPENDED";
       notes?: string;
-    }) => adminApi.updatePropertyGroup(id, { status, notes }),
+      suspensionReason?: OrgSuspensionReason;
+      suspensionNote?: string;
+    }) =>
+      adminApi.updatePropertyGroup(id, {
+        status,
+        notes,
+        suspensionReason,
+        suspensionNote,
+      }),
     onSuccess: (_, { status }) => {
       qc.invalidateQueries({ queryKey: adminPropertyGroupKeys.all() });
       toast.success(
@@ -81,16 +92,10 @@ export function useCreateAdminPropertyGroup() {
   return useMutation({
     mutationFn: (data: CreateAdminPropertyGroupDto) =>
       adminApi.createPropertyGroup(data),
-    onSuccess: (res: { inviteEmailSent?: boolean }) => {
+    onSuccess: () => {
       qc.invalidateQueries({ queryKey: adminPropertyGroupKeys.all() });
       qc.invalidateQueries({ queryKey: ["adminUsers"] });
-      if (res?.inviteEmailSent === false) {
-        toast.warning(
-          "Property group created, but the invite email failed. The owner can use 'Forgot password' to set a password.",
-        );
-      } else {
-        toast.success("Property group created. Setup email sent to the owner.");
-      }
+      toast.success("Property group created.");
     },
     onError: (err: Error) =>
       toast.error(err.message || "Failed to create property group"),

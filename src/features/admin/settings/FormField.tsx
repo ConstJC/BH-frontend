@@ -32,6 +32,16 @@ export const SCOPE_OPTIONS = [
   { value: "BOTH", label: "Both" },
 ] as const;
 
+/**
+ * Scope choices for a form. Nothing on the landlord side uses access roles or
+ * menus, so new ones are admin-only; a record that already has another scope
+ * keeps showing it so editing it does not silently change it.
+ */
+export const formScopeOptions = (current?: string) =>
+  SCOPE_OPTIONS.filter(
+    (o) => o.value === "SYSTEM_ADMIN" || o.value === current,
+  );
+
 /** Mirrors the backend rule: scopes match, or either side is BOTH. */
 export const scopesCompatible = (a: string, b: string) =>
   a === b || a === "BOTH" || b === "BOTH";

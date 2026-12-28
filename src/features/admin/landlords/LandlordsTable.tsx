@@ -16,6 +16,8 @@ import { getLandlordsColumns } from "./LandlordsTableColumns";
 import type { AdminPropertyGroup } from "@/types/domain.types";
 import { PropertyGroupDetailSlideOver } from "./PropertyGroupDetailSlideOver";
 import { SuspendOrgDialog } from "./SuspendOrgDialog";
+import { useCan } from "@/features/admin/hooks/useAdminAccess";
+import { ADMIN_PERMISSION } from "@/lib/api/admin-access.api";
 import { Button } from "@/components/ui/button";
 import { RefreshCw } from "lucide-react";
 
@@ -44,12 +46,16 @@ export function LandlordsTable() {
 
   const [detailOpen, setDetailOpen] = useState(false);
   const [suspendOpen, setSuspendOpen] = useState(false);
+  const can = useCan();
+  const canSuspend =
+    can(ADMIN_PERMISSION.ORG_SUSPEND) && can(ADMIN_PERMISSION.ORG_EDIT);
   const [selected, setSelected] = useState<AdminPropertyGroup | null>(null);
   const detailsQuery = useAdminPropertyGroupDetails(selected?.id, detailOpen);
 
   const columns = useMemo(
     () =>
       getLandlordsColumns({
+        canSuspend,
         onViewDetails: (g) => {
           setSelected(g);
           setDetailOpen(true);
@@ -59,7 +65,7 @@ export function LandlordsTable() {
           setSuspendOpen(true);
         },
       }),
-    [],
+    [canSuspend],
   );
 
   return (

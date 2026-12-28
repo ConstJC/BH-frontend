@@ -2,6 +2,7 @@
 import { OptionSelect } from "@/components/ui/option-select";
 
 import { use, useState } from "react";
+import { PaidFeatureGate } from "@/components/common/PaidFeatureGate";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/common/EmptyState";
@@ -42,59 +43,66 @@ export default function UtilitiesPage({
       />
 
       <div className="mt-6 max-w-5xl space-y-4">
-        {isLoading ? (
-          <TableSkeleton />
-        ) : !propertyId ? (
-          <EmptyState
-            title="No properties yet"
-            description="Add a property before setting up utilities."
-          />
-        ) : (
-          <>
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <Field label="Property">
-                <OptionSelect
-                  value={propertyId}
-                  onChange={(event) => setPicked(event.target.value)}
-                >
-                  {properties!.map((property) => (
-                    <option key={property.id} value={property.id}>
-                      {property.propertyName}
-                    </option>
-                  ))}
-                </OptionSelect>
-              </Field>
-              <div className="flex gap-2">
-                {tabs.map((item) => (
-                  <Button
-                    key={item.key}
-                    variant={tab === item.key ? "default" : "outline"}
-                    onClick={() => setTab(item.key)}
+        <PaidFeatureGate
+          pgId={pgId}
+          permission="UTILITY_READING_VIEW"
+          feature="Utility metering"
+          availableFrom="the Basic plan and above"
+        >
+          {isLoading ? (
+            <TableSkeleton />
+          ) : !propertyId ? (
+            <EmptyState
+              title="No properties yet"
+              description="Add a property before setting up utilities."
+            />
+          ) : (
+            <>
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <Field label="Property">
+                  <OptionSelect
+                    value={propertyId}
+                    onChange={(event) => setPicked(event.target.value)}
                   >
-                    {item.label}
-                  </Button>
-                ))}
+                    {properties!.map((property) => (
+                      <option key={property.id} value={property.id}>
+                        {property.propertyName}
+                      </option>
+                    ))}
+                  </OptionSelect>
+                </Field>
+                <div className="flex gap-2">
+                  {tabs.map((item) => (
+                    <Button
+                      key={item.key}
+                      variant={tab === item.key ? "default" : "outline"}
+                      onClick={() => setTab(item.key)}
+                    >
+                      {item.label}
+                    </Button>
+                  ))}
+                </div>
               </div>
-            </div>
 
-            {/* Keyed by property so half-typed values never cross over. */}
-            <div key={propertyId}>
-              {tab === "readings" && (
-                <ReadingsTab
-                  pgId={pgId}
-                  propertyId={propertyId}
-                  canManage={canManage}
-                />
-              )}
-              {tab === "charges" && (
-                <ChargesTab pgId={pgId} propertyId={propertyId} role={role} />
-              )}
-              {tab === "setup" && canManage && (
-                <SetupTab pgId={pgId} propertyId={propertyId} />
-              )}
-            </div>
-          </>
-        )}
+              {/* Keyed by property so half-typed values never cross over. */}
+              <div key={propertyId}>
+                {tab === "readings" && (
+                  <ReadingsTab
+                    pgId={pgId}
+                    propertyId={propertyId}
+                    canManage={canManage}
+                  />
+                )}
+                {tab === "charges" && (
+                  <ChargesTab pgId={pgId} propertyId={propertyId} role={role} />
+                )}
+                {tab === "setup" && canManage && (
+                  <SetupTab pgId={pgId} propertyId={propertyId} />
+                )}
+              </div>
+            </>
+          )}
+        </PaidFeatureGate>
       </div>
     </>
   );

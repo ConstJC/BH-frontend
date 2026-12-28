@@ -11,6 +11,10 @@ export const landlordKeys = {
   // Members — org role, used to gate who can edit what
   members: (pgId: string) => ["landlord", "members", pgId] as const,
 
+  // Reports — read-only roll-ups
+  reports: (pgId: string, months: number) =>
+    ["landlord", "reports", pgId, months] as const,
+
   // Properties
   properties: (pgId: string) => ["landlord", "properties", pgId] as const,
   property: (pgId: string, propertyId: string) =>

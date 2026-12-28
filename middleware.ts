@@ -10,6 +10,7 @@ const publicPaths = [
   "/verify-email",
 ];
 const authPathPrefix = "/api/auth";
+const signOutPath = "/signout";
 
 type TokenPayload = { userType?: UserType; role?: string } | null;
 
@@ -33,6 +34,9 @@ export default withAuth(
   function middleware(req) {
     const pathname = req.nextUrl.pathname;
     if (pathname.startsWith(authPathPrefix)) return NextResponse.next();
+    // The sign-out confirmation must open for anyone: a signed-in user to
+    // leave, and a user whose session has just died, who has no valid token.
+    if (pathname === signOutPath) return NextResponse.next();
 
     const token = req.nextauth.token as TokenPayload;
     const isAuthenticated =
@@ -97,6 +101,7 @@ export default withAuth(
       authorized({ req, token }) {
         const pathname = req.nextUrl.pathname;
         if (pathname.startsWith(authPathPrefix)) return true;
+        if (pathname === signOutPath) return true;
         if (isPublic(pathname)) return true;
         return !!token;
       },

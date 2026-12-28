@@ -19,6 +19,12 @@ export interface OrgMember {
     code: OrgRole;
     name: string;
   };
+  /** Set when the person was invited; acceptedAt stays null until they accept. */
+  invitedAt?: string;
+  acceptedAt?: string | null;
+  /** Staff only: false means limited to propertyIds. */
+  hasAllProperties?: boolean;
+  propertyIds?: string[];
 }
 
 export type PropertyType =
@@ -127,6 +133,25 @@ export type AddonCategory =
   | "amenity";
 export type OrgStatus = "ACTIVE" | "SUSPENDED";
 
+/** Why an administrator put an organization on hold. */
+export type OrgSuspensionReason =
+  | "SECURITY"
+  | "FRAUD"
+  | "TERMS_VIOLATION"
+  | "ADMINISTRATIVE_REVIEW"
+  | "OTHER";
+
+export const ORG_SUSPENSION_REASONS: {
+  value: OrgSuspensionReason;
+  label: string;
+}[] = [
+  { value: "SECURITY", label: "Security concern" },
+  { value: "FRAUD", label: "Suspected fraud" },
+  { value: "TERMS_VIOLATION", label: "Terms violation" },
+  { value: "ADMINISTRATIVE_REVIEW", label: "Administrative review" },
+  { value: "OTHER", label: "Other" },
+];
+
 // ── Shared pagination helpers ────────────────────────────────────────────────
 
 export interface PaginatedResponse<T> {
@@ -154,7 +179,7 @@ export interface AdminPropertyGroup {
     firstName: string;
     lastName: string;
     isActive: boolean;
-  };
+  } | null;
   subscription: {
     planName: string;
     status: SubStatus;
@@ -199,7 +224,7 @@ export interface AdminSubscription {
     pgNumber?: number;
     pgCode?: string;
     groupName: string;
-    owner: { email: string; firstName: string; lastName: string };
+    owner: { email: string; firstName: string; lastName: string } | null;
   };
   plan: {
     id: string;
@@ -209,6 +234,8 @@ export interface AdminSubscription {
     maxUnitsPerProperty?: number;
     maxProperties: number;
     maxTenants?: number;
+    maxMembers?: number;
+    billingInterval?: BillingInterval;
   };
 }
 
@@ -220,6 +247,14 @@ export interface AdminSubscriptionPlan {
   maxUnitsPerProperty: number;
   maxProperties: number;
   maxTenants: number;
+  maxMembers?: number;
+  billingInterval?: BillingInterval;
+  trialDays?: number;
+  compareAtAmount?: number | null;
+  tagline?: string | null;
+  highlightLabel?: string | null;
+  isPublic?: boolean;
+  sortOrder?: number;
   menuCodes: string[];
   permissionCodes: string[];
   status: "ACTIVE" | "SUSPENDED";
@@ -241,6 +276,8 @@ export interface AdminUser {
   lastLoginAt: string | null;
   inviteStatus: "PENDING" | "EXPIRED" | null;
   inviteExpiresAt: string | null;
+  /** RentHub team roles; empty for landlords and tenants. */
+  accessRoles: { id: string; code: string; name: string }[];
   _count: { propertyGroups: number };
 }
 
@@ -282,6 +319,7 @@ export interface AdminUserDetails {
   updatedAt: string;
   inviteStatus: "PENDING" | "EXPIRED" | null;
   inviteExpiresAt: string | null;
+  accessRoles: { id: string; code: string; name: string }[];
   propertyGroups: AdminUserGroupAccess[];
 }
 
@@ -460,14 +498,25 @@ export interface PropertyGroupSubscription {
     unitLimit: number;
     unitLimitPerProperty: number;
     tenantLimit: number;
+    /** Accounts including the owner. 0 means unlimited. */
+    memberLimit?: number;
     access: {
       menus: string[];
       permissions: string[];
     };
   };
+  /** Which rule applies now: a trial or paid plan, or the Free fallback. */
+  state?: string;
+  /** Above the plan's limits after a downgrade; adding more is paused. */
+  isOverLimit?: boolean;
   usage: {
     properties: number;
+    /** Same number as `spaces`, kept for older responses. */
     units: number;
+    /** Whole units plus bed slots, which is what the limits count. */
+    spaces?: number;
+    maxSpacesPerProperty?: number;
+    seats?: number;
     tenants: number;
   };
 }
@@ -488,6 +537,8 @@ export interface Property {
   _count?: {
     units: number;
   };
+  /** Whole units plus bed slots: what the plan's space limits count. */
+  spaceCount?: number;
 }
 
 /** A bed within a SLOTTED unit — the level a boarding house actually leases. */
@@ -720,10 +771,25 @@ export interface Payment {
   allocatedAmount: number;
   /** Received but not yet applied to an invoice — a credit on account. */
   unallocatedAmount: number;
+  /** Money already given back, in full or in part. */
+  refundedAmount?: number;
+  /** What can still be refunded. 0 unless the payment is confirmed. */
+  refundableAmount?: number;
+  refunds?: PaymentRefundRecord[];
   allocations: PaymentAllocation[];
   createdAt: string;
   updatedAt: string;
   lease: LeaseRef;
+}
+
+/** One refund. Append-only: a correction is a new record. */
+export interface PaymentRefundRecord {
+  id: string;
+  amount: number | string;
+  method: PaymentMethod;
+  refundedAt: string;
+  reason: string;
+  reference?: string | null;
 }
 
 export interface PaymentAllocation {
@@ -902,3 +968,22 @@ export interface TerminateLeaseDto {
   terminationFee?: number;
   notes?: string;
 }
+
+/** What one billing run did. Mirrors the backend's BillingRunReport. */
+export interface BillingRunReport {
+  propertyGroupId: string;
+  asOf: string;
+  leasesActivated: number;
+  leasesExpired: number;
+  invoicesCreated: number;
+  invoicesRefreshed: number;
+  invoicesIssued: number;
+  invoicesMarkedOverdue: number;
+  lateFeesApplied: number;
+  utilityRunsFinalized: number;
+  utilityRunsNeedingReview: number;
+  skipped: string[];
+}
+
+/** How often a plan is billed. A plan row has exactly one interval. */
+export type BillingInterval = "MONTHLY" | "ANNUAL";

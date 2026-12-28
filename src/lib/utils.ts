@@ -99,3 +99,29 @@ export function todayLocalISO(date = new Date()): string {
   const pad = (value: number) => String(value).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
+
+/**
+ * A plan limit as people read it. The catalog stores "no limit" as 0 (or no
+ * value at all), which on screen looks like a plan that allows nothing.
+ */
+export function formatLimit(limit: number | null | undefined): string {
+  return limit ? String(limit) : "Unlimited";
+}
+
+/** "month" or "year", for "₱599 / month". A plan with no interval is monthly. */
+export function intervalUnit(interval?: string | null): "month" | "year" {
+  return interval === "ANNUAL" ? "year" : "month";
+}
+
+/**
+ * A limit with its noun, in words: "Unlimited properties", "1 property",
+ * "3 properties". A bare "1 properties" reads like a mistake.
+ */
+export function formatLimitCount(
+  limit: number | null | undefined,
+  singular: string,
+  plural: string,
+): string {
+  if (!limit) return `Unlimited ${plural}`;
+  return `${limit} ${limit === 1 ? singular : plural}`;
+}

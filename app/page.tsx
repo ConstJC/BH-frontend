@@ -103,7 +103,7 @@ export default async function Home() {
     if (lookup.status === "unauthenticated") {
       // Sign out on the way, or the login page has a live session cookie to
       // bounce off and the user is back here in a loop.
-      redirect("/api/auth/signout?callbackUrl=/login");
+      redirect("/signout?reason=expired");
     }
 
     // Genuinely no property group.
