@@ -38,6 +38,7 @@ import {
   EditLeasePanel,
 } from "@/features/landlord/leases/EditLeasePanel";
 import { useMyOrgRole } from "@/features/landlord/hooks/useMembers";
+import { DepositSection } from "@/features/landlord/leases/DepositSection";
 import { InvoicePanel } from "@/features/landlord/leases/InvoicePanel";
 import {
   billingPosition,
@@ -137,7 +138,8 @@ function StatTile({
 const TABS = [
   { id: "overview", label: "Overview" },
   { id: "billing", label: "Billing" },
-  { id: "money", label: "Rent & deposit" },
+  { id: "rent", label: "Rent schedule" },
+  { id: "moveout", label: "Deposit & move-out" },
   { id: "people", label: "Occupants" },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
@@ -204,7 +206,6 @@ export default function LeaseDetailPage({
   const depositBalance = lease.depositBalance ?? 0;
   const invoices = lease.invoices ?? [];
   const rentSchedule = lease.rentSchedule ?? [];
-  const depositLedger = lease.depositLedger ?? [];
   const currentRent = rentSchedule.find((entry) => !entry.effectiveUntil);
   const closeBlocked = actions.includes("close") && depositBalance !== 0;
   const position = billingPosition(invoices);
@@ -433,6 +434,14 @@ export default function LeaseDetailPage({
               )}
             >
               {item.label}
+              {item.id === "moveout" &&
+                ["EXPIRED", "TERMINATED"].includes(lease.status) &&
+                depositBalance !== 0 && (
+                  <span
+                    className="size-2 rounded-full bg-warning-600"
+                    aria-label="Deposit still to settle"
+                  />
+                )}
               {item.id === "billing" && position.overdueCount > 0 && (
                 <span className="rounded-full bg-danger-100 px-1.5 text-xs font-semibold text-danger-700">
                   {position.overdueCount}
@@ -633,7 +642,7 @@ export default function LeaseDetailPage({
           </Card>
         )}
 
-        {tab === "money" && (
+        {tab === "rent" && (
           <div className="space-y-6">
             <Card>
               <CardHeader>
@@ -680,59 +689,11 @@ export default function LeaseDetailPage({
                 )}
               </CardContent>
             </Card>
-
-            <Card>
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle>Deposit Ledger</CardTitle>
-                  <span className="text-sm font-semibold text-slate-900">
-                    Balance {formatPeso(depositBalance)}
-                  </span>
-                </div>
-              </CardHeader>
-              <CardContent>
-                {depositLedger.length === 0 ? (
-                  <p className="py-6 text-center text-sm text-slate-500">
-                    No deposit movements yet. The deposit is collected when the
-                    lease is committed.
-                  </p>
-                ) : (
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Date</TableHead>
-                        <TableHead>Entry</TableHead>
-                        <TableHead>Reason</TableHead>
-                        <TableHead className="text-right">Amount</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {depositLedger.map((entry) => (
-                        <TableRow key={entry.id}>
-                          <TableCell>{showDate(entry.createdAt)}</TableCell>
-                          <TableCell>
-                            <StatusBadge status={entry.entryType} />
-                          </TableCell>
-                          <TableCell className="text-slate-600">
-                            {entry.reason ?? "—"}
-                          </TableCell>
-                          <TableCell
-                            className={`text-right font-medium ${
-                              entry.amount < 0
-                                ? "text-danger-600"
-                                : "text-slate-900"
-                            }`}
-                          >
-                            {formatPeso(entry.amount)}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                )}
-              </CardContent>
-            </Card>
           </div>
+        )}
+
+        {tab === "moveout" && (
+          <DepositSection pgId={pgId} lease={lease} canManage={canManage} />
         )}
 
         {tab === "people" && <OccupantsCard pgId={pgId} leaseId={leaseId} />}

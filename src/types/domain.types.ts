@@ -689,6 +689,7 @@ export interface Lease {
   /** The bills. Payments are receipts and live on their own resource. */
   invoices?: Invoice[];
   depositLedger?: DepositLedgerEntry[];
+  moveOutInspections?: MoveOutInspection[];
   /** Sum of the ledger. Must be zero before the lease can be closed. */
   depositBalance?: number;
   documents?: Array<{
@@ -711,21 +712,60 @@ export interface RentScheduleEntry {
   reason?: string | null;
 }
 
+/** Matches the backend enum. Collections are positive, every other type is stored negative. */
 export type DepositLedgerEntryType =
   | "COLLECTED"
-  | "APPLIED"
-  | "REFUNDED"
-  | "FORFEITED"
-  | "CARRIED_FORWARD"
-  | "ADJUSTED";
+  | "DEDUCTION"
+  | "REFUND"
+  | "FORFEITURE"
+  | "APPLIED_TO_RENT"
+  | "CARRIED_FORWARD";
 
 export interface DepositLedgerEntry {
   id: string;
   entryType: DepositLedgerEntryType | string;
-  /** Signed: collections add, refunds and applications subtract. */
+  /** Signed: collections add, everything else subtracts. */
   amount: number;
   reason?: string | null;
+  evidenceUrl?: string | null;
+  relatedInvoiceId?: string | null;
+  relatedLeaseId?: string | null;
   createdAt: string;
+}
+
+export type InspectionCondition = "GOOD" | "FAIR" | "DAMAGED";
+
+export interface InspectionItem {
+  area: string;
+  condition: InspectionCondition | string;
+  damageNote?: string | null;
+  /** What the landlord proposes to deduct. Recording it moves no money. */
+  proposedDeduction: number;
+}
+
+export interface MoveOutInspection {
+  id: string;
+  inspectedAt: string;
+  items: InspectionItem[];
+  photoUrls?: string[];
+  tenantAcknowledgedAt?: string | null;
+  createdAt: string;
+}
+
+export interface RecordInspectionDto {
+  inspectedAt?: string;
+  items: InspectionItem[];
+  photoUrls?: string[];
+}
+
+export interface AddDepositEntryDto {
+  entryType: Exclude<DepositLedgerEntryType, "COLLECTED">;
+  /** Positive magnitude; the server applies the sign. */
+  amount: number;
+  reason: string;
+  evidenceUrl?: string;
+  relatedInvoiceId?: string;
+  relatedLeaseId?: string;
 }
 
 /** A lease, as summarised on a payment or invoice row. */

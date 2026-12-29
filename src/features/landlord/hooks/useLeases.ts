@@ -146,3 +146,40 @@ export const useRenewLease = leaseTransitionHook<RenewLeaseDto>(
 export const useAddRentSchedule = leaseTransitionHook<AddRentScheduleDto>(
   (pgId, leaseId, dto) => landlordApi.addRentSchedule(pgId, leaseId, dto),
 );
+
+/** Deposit and inspection writes change the lease page and the pending-settlement worklists. */
+function useLeaseSideEffect<TArgs>(
+  pgId: string,
+  leaseId: string,
+  mutationFn: (args: TArgs) => Promise<unknown>,
+) {
+  const queryClient = useQueryClient();
+  return useMutation<unknown, Error, TArgs>({
+    mutationFn,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: landlordKeys.leases(pgId) });
+      queryClient.invalidateQueries({
+        queryKey: landlordKeys.lease(pgId, leaseId),
+      });
+      queryClient.invalidateQueries({ queryKey: landlordKeys.overview(pgId) });
+    },
+  });
+}
+
+export function useAddDepositEntry(pgId: string, leaseId: string) {
+  return useLeaseSideEffect(
+    pgId,
+    leaseId,
+    (dto: Parameters<typeof landlordApi.addDepositEntry>[2]) =>
+      landlordApi.addDepositEntry(pgId, leaseId, dto),
+  );
+}
+
+export function useRecordInspection(pgId: string, leaseId: string) {
+  return useLeaseSideEffect(
+    pgId,
+    leaseId,
+    (dto: Parameters<typeof landlordApi.recordInspection>[2]) =>
+      landlordApi.recordInspection(pgId, leaseId, dto),
+  );
+}

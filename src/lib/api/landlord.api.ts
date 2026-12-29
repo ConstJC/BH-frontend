@@ -28,6 +28,8 @@ import type {
   BillingRunReport,
   Invoice,
   InvoiceLineType,
+  AddDepositEntryDto,
+  RecordInspectionDto,
   InvoiceListMeta,
   InvoiceStatus,
 } from "@/types/domain.types";
@@ -780,6 +782,44 @@ export async function removeInvoiceLine(
   return unwrap<Invoice>(data);
 }
 
+/** Appends a deposit ledger entry: deduct, refund, forfeit, apply to rent or carry forward. */
+export async function addDepositEntry(
+  pgId: string,
+  leaseId: string,
+  dto: AddDepositEntryDto,
+): Promise<unknown> {
+  const { data } = await apiClient.post(
+    `/property-groups/${pgId}/leases/${leaseId}/deposit/entries`,
+    dto,
+  );
+  return unwrap<unknown>(data);
+}
+
+export async function recordInspection(
+  pgId: string,
+  leaseId: string,
+  dto: RecordInspectionDto,
+): Promise<unknown> {
+  const { data } = await apiClient.post(
+    `/property-groups/${pgId}/leases/${leaseId}/inspection`,
+    dto,
+  );
+  return unwrap<unknown>(data);
+}
+
+/** Replaces a confirmed payment's allocations entirely. */
+export async function reallocatePayment(
+  pgId: string,
+  paymentId: string,
+  allocations: Array<{ invoiceId: string; amount: number }>,
+): Promise<Payment> {
+  const { data } = await apiClient.post(
+    `/property-groups/${pgId}/payments/${paymentId}/allocations`,
+    { allocations },
+  );
+  return unwrap<Payment>(data);
+}
+
 export interface RefundPaymentInput {
   reason: string;
   /** Omit to refund everything not yet refunded. */
@@ -860,6 +900,9 @@ export const landlordApi = {
   getInvoices,
   getInvoice,
   issueInvoice,
+  addDepositEntry,
+  recordInspection,
+  reallocatePayment,
   voidInvoice,
   creditInvoice,
   addInvoiceLine,

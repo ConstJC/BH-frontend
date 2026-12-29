@@ -11,6 +11,7 @@ import {
   usePayment,
   useRejectPayment,
 } from "@/features/landlord/hooks/usePayments";
+import { ReallocatePanel } from "@/features/landlord/payments/ReallocatePanel";
 import { RefundSection } from "@/features/landlord/payments/RefundSection";
 import { useMyOrgRole } from "@/features/landlord/hooks/useMembers";
 import { formatDate, formatPeso } from "@/lib/utils";
@@ -36,7 +37,10 @@ export default function PaymentDetailPage() {
     error,
     refetch,
   } = usePayment(pgId, paymentId);
-  const isOwner = useMyOrgRole(pgId) === "OWNER";
+  const role = useMyOrgRole(pgId);
+  const isOwner = role === "OWNER";
+  const canReallocate = role === "OWNER" || role === "ADMIN";
+  const [reallocating, setReallocating] = useState(false);
   const confirm = useConfirmPayment(pgId);
   const reject = useRejectPayment(pgId);
   const [rejectReason, setRejectReason] = useState("");
@@ -249,6 +253,15 @@ export default function PaymentDetailPage() {
             Allocations are applied oldest bill first unless staff set them
             explicitly.
           </p>
+          {canReallocate && payment.status === "CONFIRMED" && (
+            <button
+              type="button"
+              onClick={() => setReallocating(true)}
+              className="mt-2 rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Change allocation
+            </button>
+          )}
         </div>
         {payment.allocations.length === 0 ? (
           <p className="px-5 py-6 text-sm text-slate-600">
@@ -282,6 +295,16 @@ export default function PaymentDetailPage() {
       >
         ← Back to payments
       </button>
+
+      {canReallocate && payment.status === "CONFIRMED" && (
+        <ReallocatePanel
+          key={`${payment.id}-${payment.updatedAt}`}
+          pgId={pgId}
+          payment={payment}
+          open={reallocating}
+          onClose={() => setReallocating(false)}
+        />
+      )}
     </div>
   );
 }

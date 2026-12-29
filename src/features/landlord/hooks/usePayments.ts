@@ -121,6 +121,20 @@ function useInvoiceCorrection<TArgs>(
   });
 }
 
+/** Moves a confirmed payment onto different invoices. Both sides are recomputed. */
+export function useReallocatePayment(pgId: string) {
+  return useMoneyMutation(
+    pgId,
+    ({
+      paymentId,
+      allocations,
+    }: {
+      paymentId: string;
+      allocations: Array<{ invoiceId: string; amount: number }>;
+    }) => landlordApi.reallocatePayment(pgId, paymentId, allocations),
+  );
+}
+
 /** OWNER only. Cancels an invoice that has no payments against it. */
 export function useVoidInvoice(pgId: string) {
   return useInvoiceCorrection(
