@@ -29,6 +29,7 @@ import type {
   Invoice,
   InvoiceLineType,
   AddDepositEntryDto,
+  PendingDepositSettlement,
   RecordInspectionDto,
   InvoiceListMeta,
   InvoiceStatus,
@@ -782,6 +783,16 @@ export async function removeInvoiceLine(
   return unwrap<Invoice>(data);
 }
 
+/** Ended leases that cannot be closed yet because the deposit is unresolved. */
+export async function getPendingDeposits(
+  pgId: string,
+): Promise<PendingDepositSettlement[]> {
+  const { data } = await apiClient.get(
+    `/property-groups/${pgId}/deposits/pending`,
+  );
+  return unwrapList<PendingDepositSettlement>(data);
+}
+
 /** Appends a deposit ledger entry: deduct, refund, forfeit, apply to rent or carry forward. */
 export async function addDepositEntry(
   pgId: string,
@@ -900,6 +911,7 @@ export const landlordApi = {
   getInvoices,
   getInvoice,
   issueInvoice,
+  getPendingDeposits,
   addDepositEntry,
   recordInspection,
   reallocatePayment,

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ChevronRight, CircleCheck } from "lucide-react";
 import { Panel } from "@/components/common/Panel";
 import { cn, formatPeso } from "@/lib/utils";
+import { usePendingDeposits } from "@/features/landlord/hooks/useOverviewStats";
 import type { OverviewStats } from "@/types/domain.types";
 
 const plural = (n: number, one: string, many = `${one}s`) =>
@@ -20,6 +21,14 @@ export function NeedsAttention({
   stats: OverviewStats;
   pgId: string;
 }) {
+  // A lookup failure (e.g. a role without access) just hides the row.
+  const { data: pendingDeposits } = usePendingDeposits(pgId);
+  const pending = pendingDeposits ?? [];
+  const pendingHeld = pending.reduce(
+    (sum, lease) => sum + Number(lease.depositBalance),
+    0,
+  );
+
   const items = [
     {
       show: stats.overdueInvoices > 0,
@@ -41,6 +50,16 @@ export function NeedsAttention({
       title: `${plural(stats.expiringLeases, "lease")} ending within 30 days`,
       detail: "Renew or plan the move-out.",
       href: `/${pgId}/leases`,
+    },
+    {
+      show: pending.length > 0,
+      tone: "warning" as const,
+      title: `${plural(pending.length, "ended lease")} still holding a deposit`,
+      detail: `${formatPeso(pendingHeld)} to refund or deduct before closing.`,
+      href:
+        pending.length === 1
+          ? `/${pgId}/leases/${pending[0].id}`
+          : `/${pgId}/leases`,
     },
   ].filter((i) => i.show);
 

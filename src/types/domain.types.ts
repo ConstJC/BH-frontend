@@ -1050,3 +1050,14 @@ export interface BillingRunReport {
 
 /** How often a plan is billed. A plan row has exactly one interval. */
 export type BillingInterval = "MONTHLY" | "ANNUAL";
+
+/** An ended lease whose deposit is not yet down to zero. */
+export interface PendingDepositSettlement {
+  id: string;
+  leaseNumber?: string;
+  status: LeaseStatus;
+  depositBalance: number;
+  hasInspection: boolean;
+  tenant: { id: string; firstName: string; lastName: string };
+  unit: { id: string; unitName: string };
+}

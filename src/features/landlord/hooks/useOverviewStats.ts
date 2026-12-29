@@ -45,3 +45,15 @@ export function useRequestPlan(pgId: string) {
       toast.error(err.message || "Could not send the request"),
   });
 }
+
+/**
+ * Ended leases still holding deposit money. Keyed under the overview so any
+ * deposit or lease change that refreshes the overview refreshes this too.
+ */
+export function usePendingDeposits(pgId: string) {
+  return useQuery({
+    queryKey: [...landlordKeys.overview(pgId), "pending-deposits"] as const,
+    queryFn: () => landlordApi.getPendingDeposits(pgId),
+    enabled: !!pgId,
+  });
+}
