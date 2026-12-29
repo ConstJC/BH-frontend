@@ -194,6 +194,10 @@ export async function removePropertyImage(
   return unwrap<Property>(data);
 }
 
+/**
+ * Every unit, not just the first page: the API returns 20 at a time by default,
+ * which used to hide units 21 onward from vacancy counts and lists.
+ */
 export async function getUnits(
   pgId: string,
   propertyId?: string,
@@ -201,8 +205,18 @@ export async function getUnits(
   const url = propertyId
     ? `/property-groups/${pgId}/properties/${propertyId}/units`
     : `/property-groups/${pgId}/units`;
-  const { data } = await apiClient.get(url);
-  return unwrapList<Unit>(data);
+  const limit = 100;
+  const all: Unit[] = [];
+  for (let page = 1; page <= 50; page += 1) {
+    const { data } = await apiClient.get(url, { params: { page, limit } });
+    const rows = unwrapList<Unit>(data);
+    all.push(...rows);
+    const total = (data as { meta?: { total?: number } })?.meta?.total;
+    if (rows.length < limit || (total !== undefined && all.length >= total)) {
+      break;
+    }
+  }
+  return all;
 }
 
 export async function getUnit(pgId: string, unitId: string): Promise<Unit> {

@@ -26,6 +26,14 @@ import {
   List,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import {
+  createLeaseHref,
+  daysSince,
+  freeSlots,
+  summarizeOccupancy,
+  vacantForLabel,
+} from "@/features/landlord/vacancy/vacancy";
 import { cn, formatPeso, toFiniteNumber } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { StatusBadge } from "@/components/common/StatusBadge";
@@ -45,6 +53,8 @@ import type { UnitType } from "@/types/domain.types";
 const UNIT_STATUS_OPTIONS = [
   "ALL",
   "AVAILABLE",
+  "PARTIALLY_OCCUPIED",
+  "RESERVED",
   "OCCUPIED",
   "MAINTENANCE",
   "NOT_AVAILABLE",
@@ -59,14 +69,19 @@ const UNIT_TYPE_OPTIONS: Array<{ value: UnitType; label: string }> = [
 ];
 
 const UNIT_STATUS_META: Record<string, { label: string; dotClass: string }> = {
-  AVAILABLE: { label: "Vacant", dotClass: "bg-slate-300" },
+  AVAILABLE: { label: "Vacant", dotClass: "bg-warning-600" },
+  PARTIALLY_OCCUPIED: { label: "Some beds free", dotClass: "bg-warning-200" },
+  RESERVED: { label: "Reserved", dotClass: "bg-accent-500" },
   OCCUPIED: { label: "Occupied", dotClass: "bg-success-600" },
   MAINTENANCE: { label: "Under maintenance", dotClass: "bg-orange-500" },
   NOT_AVAILABLE: { label: "Not available", dotClass: "bg-slate-900" },
 };
 
 function getActiveTenantName(unit: {
-  leases?: Array<{ status: string; tenant: { firstName: string; lastName: string } }>;
+  leases?: Array<{
+    status: string;
+    tenant: { firstName: string; lastName: string };
+  }>;
 }) {
   const activeLease = unit.leases?.find((lease) => lease.status === "ACTIVE");
   if (!activeLease) return null;
@@ -113,9 +128,7 @@ export default function PropertyDetailPage({
     useState<(typeof UNIT_STATUS_OPTIONS)[number]>("ALL");
   const [sortColumn, setSortColumn] = useState<UnitSortColumn>("unitName");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
-  const [unitsViewMode, setUnitsViewMode] = useState<"cards" | "list">(
-    "cards",
-  );
+  const [unitsViewMode, setUnitsViewMode] = useState<"cards" | "list">("cards");
 
   const [unitSheetOpen, setUnitSheetOpen] = useState(false);
   const [unitSheetMode, setUnitSheetMode] = useState<"add" | "view">("add");
@@ -188,6 +201,15 @@ export default function PropertyDetailPage({
       },
       { total: 0, available: 0 },
     );
+  }, [units]);
+
+  const occupancy = useMemo(() => summarizeOccupancy(units ?? []), [units]);
+  const statusCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const unit of units ?? []) {
+      counts[unit.status] = (counts[unit.status] ?? 0) + 1;
+    }
+    return counts;
   }, [units]);
 
   const unitsByFloor = useMemo(() => {
@@ -350,9 +372,16 @@ export default function PropertyDetailPage({
               </p>
             </div>
             <div className="rounded-lg border border-slate-200 px-4 py-2 text-center">
-              <p className="text-xs text-slate-500">Available Units</p>
-              <p className="text-lg font-semibold text-success-600">
-                {unitStats.available}
+              <p className="text-xs text-slate-500">Vacant now</p>
+              <p
+                className={cn(
+                  "text-lg font-semibold",
+                  occupancy.vacant > 0
+                    ? "text-warning-700"
+                    : "text-success-600",
+                )}
+              >
+                {occupancy.vacant}
               </p>
             </div>
           </div>
@@ -459,6 +488,65 @@ export default function PropertyDetailPage({
               </div>
             </div>
 
+            {units && units.length > 0 && (
+              <div
+                className="mb-4 flex flex-wrap gap-2"
+                role="group"
+                aria-label="Filter units by status"
+              >
+                {(
+                  [
+                    ["ALL", "All", units.length],
+                    ...(
+                      [
+                        "AVAILABLE",
+                        "PARTIALLY_OCCUPIED",
+                        "RESERVED",
+                        "OCCUPIED",
+                        "MAINTENANCE",
+                        "NOT_AVAILABLE",
+                      ] as const
+                    ).map(
+                      (status) =>
+                        [
+                          status,
+                          UNIT_STATUS_META[status]?.label ?? status,
+                          statusCounts[status] ?? 0,
+                        ] as const,
+                    ),
+                  ] as Array<readonly [string, string, number]>
+                )
+                  .filter(([status, , count]) => status === "ALL" || count > 0)
+                  .map(([status, label, count]) => {
+                    const active = statusFilter === status;
+                    const vacant =
+                      status === "AVAILABLE" || status === "PARTIALLY_OCCUPIED";
+                    return (
+                      <button
+                        key={status}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() =>
+                          setStatusFilter(
+                            status as (typeof UNIT_STATUS_OPTIONS)[number],
+                          )
+                        }
+                        className={cn(
+                          "rounded-full border px-3 py-1 text-sm font-medium transition",
+                          active
+                            ? "border-primary-700 bg-primary-700 text-white"
+                            : vacant
+                              ? "border-warning-200 bg-warning-50 text-warning-700 hover:bg-warning-100"
+                              : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50",
+                        )}
+                      >
+                        {label} · {count}
+                      </button>
+                    );
+                  })}
+              </div>
+            )}
+
             {unitsLoading ? (
               <div className="h-32 bg-slate-100 animate-pulse rounded" />
             ) : units && units.length === 0 ? (
@@ -485,22 +573,14 @@ export default function PropertyDetailPage({
               <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-slate-600">
                   <div className="flex flex-wrap items-center gap-4">
-                    {Object.entries(UNIT_STATUS_META).map(
-                      ([status, meta]) => (
+                    {Object.entries(UNIT_STATUS_META).map(([status, meta]) => (
+                      <span key={status} className="flex items-center gap-1.5">
                         <span
-                          key={status}
-                          className="flex items-center gap-1.5"
-                        >
-                          <span
-                            className={cn(
-                              "h-2 w-2 rounded-full",
-                              meta.dotClass,
-                            )}
-                          />
-                          {meta.label}
-                        </span>
-                      ),
-                    )}
+                          className={cn("h-2 w-2 rounded-full", meta.dotClass)}
+                        />
+                        {meta.label}
+                      </span>
+                    ))}
                   </div>
                   <p className="text-slate-500">
                     Select a unit to view its tenant and details.
@@ -519,38 +599,74 @@ export default function PropertyDetailPage({
                           dotClass: "bg-slate-300",
                         };
                         const isSelected = selectedUnitId === unit.id;
+                        const beds = freeSlots(unit);
+                        const isSlotted = unit.occupancyMode === "SLOTTED";
+                        const canLease = isSlotted
+                          ? beds.length > 0
+                          : unit.status === "AVAILABLE";
                         const subtitle =
                           unit.status === "OCCUPIED"
                             ? (getActiveTenantName(unit) ?? meta.label)
-                            : meta.label;
+                            : isSlotted && (unit.slots?.length ?? 0) > 0
+                              ? `${beds.length} of ${unit.slots?.length} beds free`
+                              : meta.label;
 
                         return (
-                          <button
+                          <div
                             key={unit.id}
-                            type="button"
-                            onClick={() => openViewUnitSheet(unit.id)}
                             className={cn(
-                              "rounded-lg border bg-white p-4 text-left transition-shadow hover:shadow-sm",
+                              "flex flex-col rounded-lg border transition-shadow hover:shadow-sm",
+                              canLease
+                                ? "border-warning-200 bg-warning-50"
+                                : "bg-white",
                               isSelected
                                 ? "border-primary-500 ring-2 ring-primary-500"
-                                : "border-slate-200",
+                                : canLease
+                                  ? ""
+                                  : "border-slate-200",
                             )}
                           >
-                            <div className="flex items-center gap-2">
-                              <span
-                                className={cn(
-                                  "h-2 w-2 shrink-0 rounded-full",
-                                  meta.dotClass,
-                                )}
-                              />
-                              <span className="text-lg font-bold text-slate-900">
-                                {unit.unitName}
-                              </span>
-                            </div>
-                            <p className="mt-1 truncate text-sm text-slate-500">
-                              {subtitle}
-                            </p>
-                          </button>
+                            <button
+                              type="button"
+                              onClick={() => openViewUnitSheet(unit.id)}
+                              className="flex-1 p-4 text-left"
+                            >
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className={cn(
+                                    "h-2 w-2 shrink-0 rounded-full",
+                                    meta.dotClass,
+                                  )}
+                                />
+                                <span className="text-lg font-bold text-slate-900">
+                                  {unit.unitName}
+                                </span>
+                              </div>
+                              <p className="mt-1 truncate text-sm text-slate-600">
+                                {subtitle}
+                              </p>
+                              {canLease && (
+                                <p className="mt-1 text-xs text-slate-500">
+                                  {formatPeso(unit.monthlyRent)}/month ·{" "}
+                                  {vacantForLabel(daysSince(unit.vacantSince))}
+                                </p>
+                              )}
+                            </button>
+                            {canLease && (
+                              <Link
+                                href={createLeaseHref(pgId, {
+                                  unitId: unit.id,
+                                  slotId: isSlotted
+                                    ? (beds[0]?.id ?? null)
+                                    : null,
+                                })}
+                                className="mx-3 mb-3 inline-flex items-center justify-center gap-1 rounded-md bg-primary-700 px-2 py-1.5 text-xs font-semibold text-white hover:bg-primary-800"
+                              >
+                                <Plus className="size-3.5" aria-hidden />
+                                Create lease
+                              </Link>
+                            )}
+                          </div>
                         );
                       })}
                     </div>

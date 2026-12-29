@@ -587,6 +587,8 @@ export interface Unit {
     propertyName: string;
   };
   activeTenantName?: string | null;
+  /** Since when an empty unit has been empty. Null while it is let. */
+  vacantSince?: string | null;
   leases?: Array<{
     id: string;
     status: string;

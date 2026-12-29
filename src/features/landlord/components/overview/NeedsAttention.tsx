@@ -42,13 +42,6 @@ export function NeedsAttention({
       detail: "Renew or plan the move-out.",
       href: `/${pgId}/leases`,
     },
-    {
-      show: stats.availableUnits > 0,
-      tone: "info" as const,
-      title: `${plural(stats.availableUnits, "vacant unit")}`,
-      detail: "Available to lease.",
-      href: `/${pgId}/properties`,
-    },
   ].filter((i) => i.show);
 
   return (

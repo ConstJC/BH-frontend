@@ -2,7 +2,7 @@
 import { OptionSelect } from "@/components/ui/option-select";
 
 import { FormEvent, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -44,6 +44,8 @@ function getErrorMessage(error: unknown) {
 export default function NewLeasePage() {
   const { pgId } = usePropertyGroup();
   const router = useRouter();
+  // "Lease" buttons on the vacancy lists arrive with the room (and bed) chosen.
+  const searchParams = useSearchParams();
 
   const { data: tenants, isLoading: tenantsLoading } = useTenants(pgId);
   const { data: units, isLoading: unitsLoading } = useUnits(pgId);
@@ -100,8 +102,10 @@ export default function NewLeasePage() {
   const [newTenantEmail, setNewTenantEmail] = useState("");
 
   const [tenantId, setTenantId] = useState("");
-  const [unitId, setUnitId] = useState("");
-  const [unitSlotId, setUnitSlotId] = useState("");
+  const [unitId, setUnitId] = useState(searchParams.get("unitId") ?? "");
+  const [unitSlotId, setUnitSlotId] = useState(
+    searchParams.get("slotId") ?? "",
+  );
   const [leaseType, setLeaseType] = useState<LeaseType>("MONTHLY");
   const today = todayLocalISO();
   // startDate is required by the API; endDate is what makes EXPIRED reachable,

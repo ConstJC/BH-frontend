@@ -26,6 +26,12 @@ import { EmptyState } from "@/components/common/EmptyState";
 import { SlideOver } from "@/components/common/SlideOver";
 import { AddPropertyForm } from "@/features/landlord/components/AddPropertyForm";
 import { toFiniteNumber } from "@/lib/utils";
+import { useUnits } from "@/features/landlord/hooks/useUnits";
+import { OccupancyMeter } from "@/features/landlord/vacancy/OccupancyMeter";
+import {
+  summarizeOccupancy,
+  type OccupancySummary,
+} from "@/features/landlord/vacancy/vacancy";
 import type { Property } from "@/types/domain.types";
 import {
   Table,
@@ -84,6 +90,21 @@ export default function PropertiesPage() {
   const isPropertyLimitReached =
     remainingProperties !== null && remainingProperties <= 0;
 
+  const { data: allUnits } = useUnits(pgId);
+  const occupancyByProperty = useMemo(() => {
+    const grouped = new Map<string, NonNullable<typeof allUnits>>();
+    for (const unit of allUnits ?? []) {
+      const list = grouped.get(unit.propertyId) ?? [];
+      list.push(unit);
+      grouped.set(unit.propertyId, list);
+    }
+    const out = new Map<string, OccupancySummary>();
+    grouped.forEach((units, propertyId) =>
+      out.set(propertyId, summarizeOccupancy(units)),
+    );
+    return out;
+  }, [allUnits]);
+
   const propertyRows = useMemo(() => {
     return (properties ?? []).map((property) => {
       const currentUnits = toFiniteNumber(property._count?.units);
@@ -107,17 +128,29 @@ export default function PropertiesPage() {
       const remainingPerProperty = roomLeft.length
         ? Math.min(...roomLeft)
         : null;
-      const remainingLabel =
+      // This is room left on the plan, not vacancy, so it only speaks up when
+      // the landlord is about to run out.
+      const planRoom =
         remainingPerProperty !== null
-          ? `${remainingPerProperty} space${remainingPerProperty !== 1 ? "s" : ""} remaining in this property`
-          : remainingOrgUnitSlots !== null
-            ? `${remainingOrgUnitSlots} space${remainingOrgUnitSlots !== 1 ? "s" : ""} remaining in organization`
-            : "Unlimited spaces available";
+          ? remainingPerProperty
+          : remainingOrgUnitSlots;
+      const remainingLabel =
+        planRoom !== null && planRoom <= 2
+          ? planRoom === 0
+            ? "Plan limit reached. Upgrade to add more."
+            : `Plan has room for ${planRoom} more`
+          : null;
       const addressLabel = `${property.addressLine}, ${property.city}${property.province ? `, ${property.province}` : ""}`;
 
       return { property, currentUnits, remainingLabel, addressLabel };
     });
   }, [properties, remainingOrgUnitSlots, unitLimitPerProperty]);
+
+  // null while the unit list is still loading, so nothing misleading flashes.
+  const meterFor = (propertyId: string) =>
+    allUnits
+      ? (occupancyByProperty.get(propertyId) ?? summarizeOccupancy([]))
+      : null;
 
   const closePropertySheet = () => {
     setIsPropertySheetOpen(false);
@@ -269,7 +302,7 @@ export default function PropertiesPage() {
                 <TableHead>Type</TableHead>
                 <TableHead>Address</TableHead>
                 <TableHead>Units</TableHead>
-                <TableHead>Availability</TableHead>
+                <TableHead>Occupancy</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -301,8 +334,13 @@ export default function PropertiesPage() {
                       <div className="line-clamp-2">{addressLabel}</div>
                     </TableCell>
                     <TableCell>{currentUnits}</TableCell>
-                    <TableCell className="max-w-[320px] text-xs text-slate-500">
-                      <div className="line-clamp-2">{remainingLabel}</div>
+                    <TableCell className="min-w-[180px] max-w-[320px]">
+                      <OccupancyMeter summary={meterFor(property.id)} />
+                      {remainingLabel && (
+                        <p className="mt-1 text-xs text-slate-500">
+                          {remainingLabel}
+                        </p>
+                      )}
                     </TableCell>
                     <TableCell className="text-right">
                       {renderActionsMenu(property)}
@@ -349,14 +387,17 @@ export default function PropertiesPage() {
                     <MapPin className="mr-1 mt-0.5 h-3.5 w-3.5 shrink-0" />
                     <span className="line-clamp-1">{addressLabel}</span>
                   </div>
-                  <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-200 pt-3">
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-slate-900">
+                  <div className="mt-3 flex items-end justify-between gap-3 border-t border-slate-200 pt-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="mb-1.5 text-sm font-medium text-slate-900">
                         {currentUnits} unit{currentUnits !== 1 ? "s" : ""}
                       </p>
-                      <p className="truncate text-xs text-slate-500">
-                        {remainingLabel}
-                      </p>
+                      <OccupancyMeter summary={meterFor(property.id)} />
+                      {remainingLabel && (
+                        <p className="mt-1 truncate text-xs text-slate-500">
+                          {remainingLabel}
+                        </p>
+                      )}
                     </div>
                     <Link
                       href={`/${pgId}/properties/${property.id}`}

@@ -10,6 +10,7 @@ import { NeedsAttention } from "@/features/landlord/components/overview/NeedsAtt
 import { PlanUsage } from "@/features/landlord/components/overview/PlanUsage";
 import { QuickActions } from "@/features/landlord/components/overview/QuickActions";
 import { UnitStatusBar } from "@/features/landlord/components/overview/UnitStatusBar";
+import { VacanciesPanel } from "@/features/landlord/components/overview/VacanciesPanel";
 import { UpcomingLeaseEvents } from "@/features/landlord/components/overview/UpcomingLeaseEvents";
 import { useLeases } from "@/features/landlord/hooks/useLeases";
 import {
@@ -107,7 +108,7 @@ export default function OverviewPage() {
           label="Occupancy"
           icon={Home}
           value={`${toFiniteNumber(s.occupancyRate)}%`}
-          hint={`${toFiniteNumber(s.occupiedUnits)} of ${toFiniteNumber(s.totalUnits)} units occupied`}
+          hint={`${toFiniteNumber(s.occupiedUnits)} of ${toFiniteNumber(s.totalUnits)} units occupied${toFiniteNumber(s.availableUnits) > 0 ? ` · ${toFiniteNumber(s.availableUnits)} vacant` : ""}`}
           href={`/${pgId}/properties`}
         />
         <KpiCard
@@ -137,6 +138,10 @@ export default function OverviewPage() {
           hint={`${toFiniteNumber(s.activeLeases)} active lease${toFiniteNumber(s.activeLeases) === 1 ? "" : "s"}`}
           href={`/${pgId}/tenants`}
         />
+      </div>
+
+      <div className="mt-6">
+        <VacanciesPanel pgId={pgId} />
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-5">
