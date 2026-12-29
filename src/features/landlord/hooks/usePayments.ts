@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { landlordApi } from "@/lib/api/landlord.api";
+import { landlordApi, type AddInvoiceLineInput } from "@/lib/api/landlord.api";
 import { landlordKeys } from "./landlord-keys";
 import type { InvoiceStatus } from "@/types/domain.types";
 
@@ -99,6 +99,63 @@ export function useRejectPayment(pgId: string) {
 export function useIssueInvoice(pgId: string) {
   return useMoneyMutation(pgId, (invoiceId: string) =>
     landlordApi.issueInvoice(pgId, invoiceId),
+  );
+}
+
+/**
+ * Invoice corrections touch the lease page too, which carries its invoices in
+ * its own payload, so it is refreshed along with the money lists.
+ */
+function useInvoiceCorrection<TArgs>(
+  pgId: string,
+  mutationFn: (args: TArgs) => Promise<unknown>,
+) {
+  const queryClient = useQueryClient();
+  return useMutation<unknown, Error, TArgs>({
+    mutationFn,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: landlordKeys.invoices(pgId) });
+      queryClient.invalidateQueries({ queryKey: landlordKeys.leases(pgId) });
+      queryClient.invalidateQueries({ queryKey: landlordKeys.overview(pgId) });
+    },
+  });
+}
+
+/** OWNER only. Cancels an invoice that has no payments against it. */
+export function useVoidInvoice(pgId: string) {
+  return useInvoiceCorrection(
+    pgId,
+    ({ invoiceId, reason }: { invoiceId: string; reason: string }) =>
+      landlordApi.voidInvoice(pgId, invoiceId, reason),
+  );
+}
+
+/** Credits an issued invoice; the credit rides on the lease's next draft. */
+export function useCreditInvoice(pgId: string) {
+  return useInvoiceCorrection(
+    pgId,
+    ({
+      invoiceId,
+      ...input
+    }: { invoiceId: string } & Parameters<
+      typeof landlordApi.creditInvoice
+    >[2]) => landlordApi.creditInvoice(pgId, invoiceId, input),
+  );
+}
+
+export function useAddInvoiceLine(pgId: string) {
+  return useInvoiceCorrection(
+    pgId,
+    ({ invoiceId, ...input }: { invoiceId: string } & AddInvoiceLineInput) =>
+      landlordApi.addInvoiceLine(pgId, invoiceId, input),
+  );
+}
+
+export function useRemoveInvoiceLine(pgId: string) {
+  return useInvoiceCorrection(
+    pgId,
+    ({ invoiceId, lineId }: { invoiceId: string; lineId: string }) =>
+      landlordApi.removeInvoiceLine(pgId, invoiceId, lineId),
   );
 }
 

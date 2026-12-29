@@ -27,6 +27,7 @@ import type {
   AddRentScheduleDto,
   BillingRunReport,
   Invoice,
+  InvoiceLineType,
   InvoiceListMeta,
   InvoiceStatus,
 } from "@/types/domain.types";
@@ -719,6 +720,66 @@ export async function issueInvoice(
   return unwrap<Invoice>(data);
 }
 
+/** OWNER only. Allowed while no payment is allocated to the invoice. */
+export async function voidInvoice(
+  pgId: string,
+  invoiceId: string,
+  reason: string,
+): Promise<Invoice> {
+  const { data } = await apiClient.post(
+    `/property-groups/${pgId}/invoices/${invoiceId}/void`,
+    { reason },
+  );
+  return unwrap<Invoice>(data);
+}
+
+/**
+ * Takes money off an issued invoice. The credit lands on the lease's next open
+ * draft, because an issued invoice is never edited.
+ */
+export async function creditInvoice(
+  pgId: string,
+  invoiceId: string,
+  input: { amount: number; reason: string },
+): Promise<Invoice> {
+  const { data } = await apiClient.post(
+    `/property-groups/${pgId}/invoices/${invoiceId}/credit`,
+    input,
+  );
+  return unwrap<Invoice>(data);
+}
+
+export interface AddInvoiceLineInput {
+  lineType: InvoiceLineType;
+  description: string;
+  quantity?: number;
+  unitRate: number;
+}
+
+/** DRAFT invoices only. */
+export async function addInvoiceLine(
+  pgId: string,
+  invoiceId: string,
+  input: AddInvoiceLineInput,
+): Promise<Invoice> {
+  const { data } = await apiClient.post(
+    `/property-groups/${pgId}/invoices/${invoiceId}/lines`,
+    input,
+  );
+  return unwrap<Invoice>(data);
+}
+
+export async function removeInvoiceLine(
+  pgId: string,
+  invoiceId: string,
+  lineId: string,
+): Promise<Invoice> {
+  const { data } = await apiClient.delete(
+    `/property-groups/${pgId}/invoices/${invoiceId}/lines/${lineId}`,
+  );
+  return unwrap<Invoice>(data);
+}
+
 export interface RefundPaymentInput {
   reason: string;
   /** Omit to refund everything not yet refunded. */
@@ -799,6 +860,10 @@ export const landlordApi = {
   getInvoices,
   getInvoice,
   issueInvoice,
+  voidInvoice,
+  creditInvoice,
+  addInvoiceLine,
+  removeInvoiceLine,
   runBilling,
   refundPayment,
 };

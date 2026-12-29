@@ -1,5 +1,4 @@
 "use client";
-import { OptionSelect } from "@/components/ui/option-select";
 
 import { useCallback, useMemo, useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
@@ -25,13 +24,24 @@ import {
   RefreshCw,
   UserPlus,
   MoreHorizontal,
+  CalendarClock,
+  HandCoins,
+  Wallet,
+  FileCheck2,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { TableSkeleton } from "@/components/common/LoadingSkeleton";
 import { EmptyState } from "@/components/common/EmptyState";
 import { StatusBadge } from "@/components/common/StatusBadge";
-import { formatPeso, toDateOrNull, toFiniteNumber } from "@/lib/utils";
+import { KpiCard } from "@/components/common/KpiCard";
+import { useInvoices } from "@/features/landlord/hooks/usePayments";
+import {
+  dayCountLabel,
+  daysUntil,
+  initialsOf,
+} from "@/features/landlord/leases/leaseInsights";
+import { cn, formatPeso, toDateOrNull, toFiniteNumber } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import type { Lease } from "@/types/domain.types";
 import {
@@ -43,7 +53,27 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { DataTablePagination } from "@/components/tables/DataTablePagination";
 
-const LEASE_STATUS_OPTIONS = ["ALL", "ACTIVE", "EXPIRED", "CLOSED"] as const;
+type LeaseFilter =
+  | "ALL"
+  | "ACTIVE"
+  | "ENDING"
+  | "OVERDUE"
+  | "UPCOMING"
+  | "DRAFT"
+  | "ENDED";
+
+const ENDED_STATUSES = ["EXPIRED", "TERMINATED", "CLOSED", "CANCELLED"];
+const ENDING_SOON_DAYS = 30;
+
+const LEASE_FILTERS: Array<{ id: LeaseFilter; label: string }> = [
+  { id: "ALL", label: "All" },
+  { id: "ACTIVE", label: "Active" },
+  { id: "OVERDUE", label: "Overdue" },
+  { id: "ENDING", label: "Ending soon" },
+  { id: "UPCOMING", label: "Moving in" },
+  { id: "DRAFT", label: "Draft" },
+  { id: "ENDED", label: "Ended" },
+];
 const LEASE_ROWS_PER_PAGE = 10;
 type LeaseSortColumn =
   | "tenant"
@@ -58,10 +88,25 @@ export default function LeasesPage() {
   const { pgId } = usePropertyGroup();
   const { data: leases, isLoading, isFetching, refetch } = useLeases(pgId);
   const router = useRouter();
+  // Past-due money per lease, so a landlord sees who to chase without opening
+  // every lease. A failed lookup just hides the badges.
+  const { data: overdueInvoices } = useInvoices(pgId, {
+    overdueOnly: true,
+    limit: 100,
+  });
+  const overdueByLease = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const invoice of overdueInvoices?.data ?? []) {
+      const owed = toFiniteNumber(
+        invoice.balance ?? Number(invoice.total) - Number(invoice.amountPaid),
+      );
+      map.set(invoice.leaseId, (map.get(invoice.leaseId) ?? 0) + owed);
+    }
+    return map;
+  }, [overdueInvoices]);
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] =
-    useState<(typeof LEASE_STATUS_OPTIONS)[number]>("ALL");
+  const [statusFilter, setStatusFilter] = useState<LeaseFilter>("ALL");
   const [sortColumn, setSortColumn] = useState<LeaseSortColumn>("moveInDate");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(1);
@@ -113,17 +158,68 @@ export default function LeasesPage() {
     return nextDueDate;
   }, []);
 
+  const matchesFilter = useCallback(
+    (lease: Lease, filter: LeaseFilter) => {
+      switch (filter) {
+        case "ACTIVE":
+          return lease.status === "ACTIVE";
+        case "ENDING": {
+          const days = daysUntil(lease.endDate);
+          return (
+            lease.status === "ACTIVE" &&
+            days !== null &&
+            days <= ENDING_SOON_DAYS
+          );
+        }
+        case "OVERDUE":
+          return (overdueByLease.get(lease.id) ?? 0) > 0;
+        case "UPCOMING":
+          return lease.status === "PENDING_MOVE_IN";
+        case "DRAFT":
+          return lease.status === "DRAFT";
+        case "ENDED":
+          return ENDED_STATUSES.includes(lease.status);
+        default:
+          return true;
+      }
+    },
+    [overdueByLease],
+  );
+
+  const filterCounts = useMemo(() => {
+    const counts = {} as Record<LeaseFilter, number>;
+    for (const { id } of LEASE_FILTERS) {
+      counts[id] = (leases ?? []).filter((lease) =>
+        matchesFilter(lease, id),
+      ).length;
+    }
+    return counts;
+  }, [leases, matchesFilter]);
+
+  const summary = useMemo(() => {
+    const active = (leases ?? []).filter((lease) => lease.status === "ACTIVE");
+    return {
+      active: active.length,
+      monthlyRent: active.reduce(
+        (sum, lease) => sum + toFiniteNumber(lease.rentAmount),
+        0,
+      ),
+      ending: filterCounts.ENDING,
+      overdue: Array.from(overdueByLease.values()).reduce((a, b) => a + b, 0),
+      overdueLeases: filterCounts.OVERDUE,
+    };
+  }, [leases, filterCounts, overdueByLease]);
+
   const filteredLeases = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return (leases ?? []).filter((lease) => {
-      const matchesStatus =
-        statusFilter === "ALL" || lease.status === statusFilter;
+      const matchesStatus = matchesFilter(lease, statusFilter);
       const searchable =
         `${lease.tenant.firstName} ${lease.tenant.lastName} ${lease.unit.property.propertyName} ${lease.unit.unitName} ${lease.leaseType} ${lease.status} ${lease.rentAmount}`.toLowerCase();
       const matchesSearch = q.length === 0 || searchable.includes(q);
       return matchesStatus && matchesSearch;
     });
-  }, [leases, searchQuery, statusFilter]);
+  }, [leases, searchQuery, statusFilter, matchesFilter]);
 
   const sortedLeases = useMemo(() => {
     const rows = [...filteredLeases];
@@ -257,6 +353,73 @@ export default function LeasesPage() {
         />
       ) : (
         <div className="mt-6 space-y-4">
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <KpiCard
+              label="Active leases"
+              icon={FileCheck2}
+              value={summary.active}
+              hint={`${filterCounts.UPCOMING} moving in · ${filterCounts.DRAFT} draft`}
+            />
+            <KpiCard
+              label="Rent under lease"
+              icon={Wallet}
+              value={formatPeso(summary.monthlyRent)}
+              hint="A month, active leases"
+              tone="success"
+            />
+            <KpiCard
+              label="Ending soon"
+              icon={CalendarClock}
+              value={summary.ending}
+              hint={`Within ${ENDING_SOON_DAYS} days`}
+              tone={summary.ending > 0 ? "warning" : "default"}
+            />
+            <KpiCard
+              label="Overdue"
+              icon={HandCoins}
+              value={formatPeso(summary.overdue)}
+              hint={
+                summary.overdueLeases > 0
+                  ? `${summary.overdueLeases} lease${summary.overdueLeases === 1 ? "" : "s"} to chase`
+                  : "Nobody is behind"
+              }
+              tone={summary.overdue > 0 ? "danger" : "success"}
+            />
+          </div>
+
+          <div
+            className="flex flex-wrap gap-2"
+            role="group"
+            aria-label="Filter leases"
+          >
+            {LEASE_FILTERS.filter(
+              ({ id }) =>
+                id === "ALL" || id === statusFilter || filterCounts[id] > 0,
+            ).map(({ id, label }) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={statusFilter === id}
+                onClick={() => {
+                  setStatusFilter(id);
+                  setPage(1);
+                }}
+                className={cn(
+                  "rounded-full border px-3 py-1 text-sm font-medium transition",
+                  statusFilter === id
+                    ? "border-primary-700 bg-primary-700 text-white"
+                    : id === "OVERDUE"
+                      ? "border-danger-200 bg-danger-50 text-danger-700 hover:bg-danger-100"
+                      : id === "ENDING"
+                        ? "border-warning-200 bg-warning-50 text-warning-700 hover:bg-warning-100"
+                        : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50",
+                )}
+              >
+                {label} · {filterCounts[id]}
+              </button>
+            ))}
+          </div>
+
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="relative w-full sm:max-w-md">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -270,44 +433,19 @@ export default function LeasesPage() {
                 className="pl-9"
               />
             </div>
-            <div className="flex items-center gap-2 self-end sm:self-auto">
-              <label
-                htmlFor="lease-status-filter"
-                className="text-xs font-medium uppercase tracking-wide text-slate-500"
-              >
-                Status
-              </label>
-              <OptionSelect
-                id="lease-status-filter"
-                value={statusFilter}
-                onChange={(event) => {
-                  setStatusFilter(
-                    event.target.value as (typeof LEASE_STATUS_OPTIONS)[number],
-                  );
-                  setPage(1);
-                }}
-              >
-                {LEASE_STATUS_OPTIONS.map((status) => (
-                  <option key={status} value={status}>
-                    {status === "ALL"
-                      ? "All statuses"
-                      : status.replace(/_/g, " ")}
-                  </option>
-                ))}
-              </OptionSelect>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setSearchQuery("");
-                  setStatusFilter("ALL");
-                }}
-                disabled={searchQuery.length === 0 && statusFilter === "ALL"}
-              >
-                Reset
-              </Button>
-            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="self-end sm:self-auto"
+              onClick={() => {
+                setSearchQuery("");
+                setStatusFilter("ALL");
+              }}
+              disabled={searchQuery.length === 0 && statusFilter === "ALL"}
+            >
+              Reset
+            </Button>
           </div>
 
           <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
@@ -384,7 +522,25 @@ export default function LeasesPage() {
                 {paginatedLeases.map((lease) => (
                   <TableRow key={lease.id}>
                     <TableCell className="font-medium">
-                      {lease.tenant.firstName} {lease.tenant.lastName}
+                      <div className="flex items-center gap-3">
+                        <span
+                          aria-hidden
+                          className="grid size-8 shrink-0 place-items-center rounded-full bg-primary-100 text-xs font-bold text-primary-700"
+                        >
+                          {initialsOf(
+                            lease.tenant.firstName,
+                            lease.tenant.lastName,
+                          )}
+                        </span>
+                        <span>
+                          {lease.tenant.firstName} {lease.tenant.lastName}
+                          {lease.leaseNumber && (
+                            <span className="block text-xs font-normal text-slate-500">
+                              {lease.leaseNumber}
+                            </span>
+                          )}
+                        </span>
+                      </div>
                     </TableCell>
                     <TableCell>
                       <div className="text-sm">
@@ -409,7 +565,23 @@ export default function LeasesPage() {
                       {formatPeso(lease.rentAmount)}
                     </TableCell>
                     <TableCell>
-                      <StatusBadge status={lease.status} />
+                      <div className="flex flex-col items-start gap-1">
+                        <StatusBadge status={lease.status} />
+                        {(overdueByLease.get(lease.id) ?? 0) > 0 && (
+                          <span className="text-xs font-semibold text-danger-600">
+                            {formatPeso(overdueByLease.get(lease.id))} overdue
+                          </span>
+                        )}
+                        {lease.status === "ACTIVE" &&
+                          (() => {
+                            const days = daysUntil(lease.endDate);
+                            return days !== null && days <= ENDING_SOON_DAYS ? (
+                              <span className="text-xs font-medium text-warning-700">
+                                Ends {dayCountLabel(days)}
+                              </span>
+                            ) : null;
+                          })()}
+                      </div>
                     </TableCell>
                     <TableCell className="text-right">
                       <DropdownMenu>
