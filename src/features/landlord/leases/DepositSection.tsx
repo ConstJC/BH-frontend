@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/table";
 import { cn, formatDate, formatPeso, toFiniteNumber } from "@/lib/utils";
 import type { Lease } from "@/types/domain.types";
+import { CollectDepositPanel } from "./CollectDepositPanel";
 import { InspectionPanel } from "./InspectionPanel";
 import { SettleDepositPanel } from "./SettleDepositPanel";
 
@@ -51,6 +52,7 @@ export function DepositSection({
 }) {
   const [settling, setSettling] = useState(false);
   const [inspecting, setInspecting] = useState(false);
+  const [collecting, setCollecting] = useState(false);
   const [settleKey, setSettleKey] = useState(0);
 
   const ledger = lease.depositLedger ?? [];
@@ -70,16 +72,21 @@ export function DepositSection({
     0,
   );
   const ended = ENDED.includes(lease.status);
+  const agreed = toFiniteNumber(lease.securityDeposit);
+  const toRecord = Math.max(0, Math.round((agreed - collected) * 100) / 100);
+  const canCollect =
+    canManage &&
+    toRecord > 0 &&
+    ["PENDING_MOVE_IN", "ACTIVE"].includes(lease.status);
 
   return (
     <div className="space-y-6">
       {ended && balance !== 0 && (
         <p className="rounded-xl border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-slate-700">
-          <span className="font-semibold">{formatPeso(balance)}</span> of the
-          deposit is still held.{" "}
+          <span className="font-semibold">Next:</span>{" "}
           {latest
-            ? "Apply the deductions, then refund the rest to close the lease."
-            : "Record the move-out inspection, then settle the deposit to close the lease."}
+            ? "apply the deductions, then refund the rest to close the lease."
+            : "record the move-out inspection, then settle the deposit to close the lease."}
         </p>
       )}
 
@@ -87,17 +94,28 @@ export function DepositSection({
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <CardTitle>Deposit</CardTitle>
-            {canManage && balance > 0 && (
-              <Button
-                type="button"
-                onClick={() => {
-                  setSettleKey((k) => k + 1);
-                  setSettling(true);
-                }}
-              >
-                Settle deposit
-              </Button>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {canCollect && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setCollecting(true)}
+                >
+                  Record deposit paid outside the app
+                </Button>
+              )}
+              {canManage && balance > 0 && (
+                <Button
+                  type="button"
+                  onClick={() => {
+                    setSettleKey((k) => k + 1);
+                    setSettling(true);
+                  }}
+                >
+                  Settle deposit
+                </Button>
+              )}
+            </div>
           </div>
         </CardHeader>
         <CardContent className="space-y-5">
@@ -141,8 +159,10 @@ export function DepositSection({
 
           {ledger.length === 0 ? (
             <p className="py-4 text-center text-sm text-slate-500">
-              No deposit movements yet. The deposit is collected when the lease
-              is committed.
+              No deposit movements yet.{" "}
+              {agreed > 0
+                ? "The deposit appears here once its invoice is paid. If the tenant handed it over outside the app, record it yourself."
+                : "This lease has no security deposit."}
             </p>
           ) : (
             <Table>
@@ -297,6 +317,14 @@ export function DepositSection({
             inspection={latest}
             open={settling}
             onClose={() => setSettling(false)}
+          />
+          <CollectDepositPanel
+            key={`${lease.id}-${toRecord}`}
+            pgId={pgId}
+            leaseId={lease.id}
+            outstanding={toRecord}
+            open={collecting}
+            onClose={() => setCollecting(false)}
           />
           <InspectionPanel
             pgId={pgId}

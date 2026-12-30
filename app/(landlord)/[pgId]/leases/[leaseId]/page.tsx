@@ -207,7 +207,6 @@ export default function LeaseDetailPage({
   const invoices = lease.invoices ?? [];
   const rentSchedule = lease.rentSchedule ?? [];
   const currentRent = rentSchedule.find((entry) => !entry.effectiveUntil);
-  const closeBlocked = actions.includes("close") && depositBalance !== 0;
   const position = billingPosition(invoices);
   const headline = leaseHeadline(lease, position, depositBalance);
   const term = termProgress(lease);
@@ -344,14 +343,6 @@ export default function LeaseDetailPage({
             <p className="text-sm text-slate-600">{headline.detail}</p>
           </div>
         </div>
-
-        {closeBlocked && (
-          <p className="rounded-lg border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-slate-700">
-            The deposit ledger stands at {formatPeso(depositBalance)}. Closing
-            the books will be rejected until it reaches zero — refund, forfeit,
-            apply or carry it forward first.
-          </p>
-        )}
 
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <StatTile

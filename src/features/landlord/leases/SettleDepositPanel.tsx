@@ -73,7 +73,7 @@ const ACTIONS: Array<{
 const REASON_HINT: Record<Action, string> = {
   DEDUCTION: "Repainting of bedroom wall",
   REFUND: "Deposit returned at move-out",
-  APPLIED_TO_RENT: "Applied to the unpaid December rent",
+  APPLIED_TO_RENT: "Applied to unpaid rent",
   FORFEITURE: "Lease ended early by the tenant",
   CARRIED_FORWARD: "Moved to the renewed lease",
 };
@@ -121,7 +121,9 @@ export function SettleDepositPanel({
   const [amount, setAmount] = useState(
     initial ? String(initial.amount) : String(balance),
   );
-  const [reason, setReason] = useState(initial?.reason ?? "");
+  const [reason, setReason] = useState(
+    initial?.reason ?? REASON_HINT[initial?.action ?? "REFUND"],
+  );
   const [evidence, setEvidence] = useState("");
   const [invoiceId, setInvoiceId] = useState(owingInvoices[0]?.id ?? "");
   const [leaseId, setLeaseId] = useState(successors[0]?.id ?? "");
@@ -129,8 +131,18 @@ export function SettleDepositPanel({
   const parsed = Number(amount);
   const valid = Number.isFinite(parsed) && parsed > 0;
   const left = valid ? Math.round((balance - parsed) * 100) / 100 : balance;
+  // An inspection item stops being offered once it has been booked.
+  const reasonFor = (item: { area: string; damageNote?: string | null }) =>
+    `${item.area}${item.damageNote ? `: ${item.damageNote}` : ""}`;
+  const bookedReasons = new Set(
+    (lease.depositLedger ?? [])
+      .filter((entry) => entry.entryType === "DEDUCTION")
+      .map((entry) => entry.reason),
+  );
   const suggestions = (inspection?.items ?? []).filter(
-    (item) => toFiniteNumber(item.proposedDeduction) > 0,
+    (item) =>
+      toFiniteNumber(item.proposedDeduction) > 0 &&
+      !bookedReasons.has(reasonFor(item)),
   );
 
   const submit = (event: FormEvent) => {
@@ -200,9 +212,7 @@ export function SettleDepositPanel({
                   onClick={() => {
                     setAction("DEDUCTION");
                     setAmount(String(item.proposedDeduction));
-                    setReason(
-                      `${item.area}${item.damageNote ? `: ${item.damageNote}` : ""}`,
-                    );
+                    setReason(reasonFor(item));
                   }}
                   className="rounded-full border border-warning-200 bg-warning-50 px-3 py-1 text-xs font-medium text-warning-700 hover:bg-warning-100"
                 >
@@ -228,6 +238,10 @@ export function SettleDepositPanel({
                 role="radio"
                 aria-checked={selected}
                 onClick={() => {
+                  // Keep what the landlord typed; swap only a suggested wording.
+                  if (!reason.trim() || reason === REASON_HINT[action]) {
+                    setReason(REASON_HINT[option.value]);
+                  }
                   setAction(option.value);
                   if (option.value === "REFUND") setAmount(String(balance));
                 }}

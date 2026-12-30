@@ -768,6 +768,13 @@ export interface AddDepositEntryDto {
   relatedLeaseId?: string;
 }
 
+/** Money the tenant handed over as the deposit. */
+export interface CollectDepositDto {
+  entryType: "COLLECTED";
+  amount: number;
+  reason: string;
+}
+
 /** A lease, as summarised on a payment or invoice row. */
 export interface LeaseRef {
   id: string;

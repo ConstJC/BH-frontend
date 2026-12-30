@@ -29,6 +29,7 @@ import type {
   Invoice,
   InvoiceLineType,
   AddDepositEntryDto,
+  CollectDepositDto,
   PendingDepositSettlement,
   RecordInspectionDto,
   InvoiceListMeta,
@@ -797,7 +798,7 @@ export async function getPendingDeposits(
 export async function addDepositEntry(
   pgId: string,
   leaseId: string,
-  dto: AddDepositEntryDto,
+  dto: AddDepositEntryDto | CollectDepositDto,
 ): Promise<unknown> {
   const { data } = await apiClient.post(
     `/property-groups/${pgId}/leases/${leaseId}/deposit/entries`,
