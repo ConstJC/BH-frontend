@@ -2,6 +2,13 @@
 import { OptionSelect } from "@/components/ui/option-select";
 
 import { use, useState } from "react";
+import {
+  CalendarCheck,
+  SlidersHorizontal,
+  Wrench,
+  type LucideIcon,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
 import { PaidFeatureGate } from "@/components/common/PaidFeatureGate";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -34,12 +41,16 @@ export default function UtilitiesPage({
   const canManage = role === "OWNER" || role === "ADMIN";
 
   // Staff only read meters; everything else is for the owner and admins.
-  const tabs: Array<{ key: Tab; label: string }> = [
-    { key: "month", label: "This month" },
+  const tabs: Array<{ key: Tab; label: string; icon: LucideIcon }> = [
+    { key: "month", label: "This month", icon: CalendarCheck },
     ...(canManage
       ? [
-          { key: "setup" as const, label: "Set up" },
-          { key: "advanced" as const, label: "Advanced" },
+          { key: "setup" as const, label: "Set up", icon: Wrench },
+          {
+            key: "advanced" as const,
+            label: "Advanced",
+            icon: SlidersHorizontal,
+          },
         ]
       : []),
   ];
@@ -85,16 +96,32 @@ export default function UtilitiesPage({
                     ))}
                   </OptionSelect>
                 </Field>
-                <div className="flex gap-2">
-                  {tabs.map((item) => (
-                    <Button
-                      key={item.key}
-                      variant={tab === item.key ? "default" : "outline"}
-                      onClick={() => setTab(item.key)}
-                    >
-                      {item.label}
-                    </Button>
-                  ))}
+                <div
+                  role="tablist"
+                  aria-label="Utilities sections"
+                  className="inline-flex gap-1 rounded-full bg-white p-1 shadow-sm ring-1 ring-slate-200"
+                >
+                  {tabs.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        role="tab"
+                        aria-selected={tab === item.key}
+                        onClick={() => setTab(item.key)}
+                        className={cn(
+                          "inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-colors",
+                          tab === item.key
+                            ? "bg-primary-600 text-white shadow-sm"
+                            : "text-slate-600 hover:bg-slate-50",
+                        )}
+                      >
+                        <Icon className="size-4" />
+                        {item.label}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 

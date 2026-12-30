@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TableSkeleton } from "@/components/common/LoadingSkeleton";
 import { utilitiesApi } from "@/lib/api/utilities.api";
-import { formatPeso, todayLocalISO } from "@/lib/utils";
+import { cn, formatPeso, todayLocalISO } from "@/lib/utils";
 import { useAddonCatalog } from "@/features/landlord/hooks/useAddons";
 import { useUnits } from "@/features/landlord/hooks/useUnits";
 import {
@@ -15,11 +15,23 @@ import {
 } from "@/features/landlord/hooks/useUtilities";
 import type { UtilitySetupInput } from "@/types/utility.types";
 import { Field } from "./fields";
+import { utilityTheme, unitLabel } from "./utilityTheme";
 
 const DECIMAL = /^\d{1,8}(\.\d{1,4})?$/;
 
 type RateMode = "FIXED" | "MONTHLY";
 type Choice = { on: boolean; mode: RateMode; rate: string };
+
+function SectionTitle({ n, title }: { n: number; title: string }) {
+  return (
+    <CardTitle className="flex items-center gap-3 text-lg">
+      <span className="flex size-7 items-center justify-center rounded-full bg-primary-600 text-sm font-semibold text-white">
+        {n}
+      </span>
+      {title}
+    </CardTitle>
+  );
+}
 
 /**
  * Set up water and electricity for a property in one screen: pick the
@@ -178,21 +190,44 @@ export function QuickSetup({
     <form onSubmit={submit} className="space-y-4">
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">1. What do you charge for?</CardTitle>
+          <SectionTitle n={1} title="What do you charge for?" />
         </CardHeader>
         <CardContent className="space-y-4">
           {metered.map((entry) => {
             const current = choice(entry.id, entry.defaultRate);
             const existing = accountOf(entry.id);
-            const per = entry.unitOfMeasure ?? "unit";
+            const per = unitLabel(entry.unitOfMeasure, "unit");
+            const theme = utilityTheme(entry.name);
             return (
               <div
                 key={entry.id}
-                className="space-y-2 rounded-lg border border-slate-200 p-3"
+                className={cn(
+                  "space-y-3 rounded-xl border p-4 transition-colors",
+                  current.on
+                    ? "border-primary-500 bg-primary-50/40 ring-1 ring-primary-500"
+                    : "border-slate-200 hover:bg-slate-50",
+                )}
               >
-                <label className="flex items-center gap-2 text-sm font-medium text-slate-900">
+                <label className="flex cursor-pointer items-center gap-3">
+                  <span
+                    className={cn(
+                      "flex size-11 shrink-0 items-center justify-center rounded-xl",
+                      theme.tile,
+                    )}
+                  >
+                    <theme.Icon className="size-5" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold text-slate-900">
+                      {entry.name}
+                    </span>
+                    <span className="block text-sm text-slate-500">
+                      billed per {per}
+                    </span>
+                  </span>
                   <input
                     type="checkbox"
+                    className="size-5 accent-primary-600"
                     checked={current.on}
                     onChange={(event) =>
                       patch(entry.id, entry.defaultRate, {
@@ -200,10 +235,6 @@ export function QuickSetup({
                       })
                     }
                   />
-                  {entry.name}
-                  <span className="font-normal text-slate-500">
-                    billed per {per}
-                  </span>
                 </label>
                 {current.on &&
                   (existing ? (
@@ -267,9 +298,7 @@ export function QuickSetup({
       {selected.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">
-              2. Starting readings, room by room
-            </CardTitle>
+            <SectionTitle n={2} title="Starting readings, room by room" />
             <p className="text-sm text-slate-500">
               Type what each meter shows today. Leave a box empty if that room
               has no meter.
@@ -292,7 +321,7 @@ export function QuickSetup({
                     <th className="py-2 pr-4 font-medium">Room</th>
                     {selected.map((entry) => (
                       <th key={entry.id} className="px-2 py-2 font-medium">
-                        {entry.name} ({entry.unitOfMeasure ?? "units"})
+                        {entry.name} ({unitLabel(entry.unitOfMeasure, "units")})
                       </th>
                     ))}
                   </tr>
